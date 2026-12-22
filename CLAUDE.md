@@ -43,21 +43,8 @@ time.
 
 ## Conventions
 
-- **One kind of change per commit**: a rename, a behaviour change or a file move, not mixed.
-  Subjects use lowercase prefixes: `add:`, `update:`, `fix:`, `refactor:`, `chore:`; the body says
-  why. Don't amend pushed commits.
-- **One change at a time**: before editing, run `git status`. If earlier work is uncommitted, suggest
-  its commit message and wait for the owner to commit it, even if they just asked for the next
-  change. Looking into a problem is fine while waiting; editing files is not. This keeps two changes
-  from ending up in the same files, where they are hard to separate.
-- **Suggest a commit message with every finished step**, and the owner makes the commit. Match
-  `git log`: small changes and `chore:` commits get a subject only. Bigger behaviour changes and
-  refactors get 3 to 5 lines on what was wrong and what happens now, not a list of what the diff
-  shows. If that is not enough to describe the change in behaviour, tell the user a longer commit
-  message should be added. Make sure the user notices this recommendation.
-- **Write plainly**: commit messages, comments, docstrings and replies should make sense to a junior
-  developer or a university student. Say what actually happens, in everyday words, and explain a
-  technical term when it's needed. Clear doesn't mean talking down.
+- **Commit subjects use lowercase prefixes**: `add:`, `update:`, `fix:`, `refactor:`, `chore:`.
+  `chore:` commits get a subject only.
 - **New text goes in `src/utils/message.py`**: user-facing strings and `LOG_*` lines, filled in with
   `.format()`. Some older log lines are still inline. Delete constants once nothing uses them.
 - **Failure reasons are enums**, turned into text by a dict next to where they are shown:
