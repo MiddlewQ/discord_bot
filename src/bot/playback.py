@@ -1,5 +1,6 @@
 import asyncio
 import io
+import logging
 import subprocess
 import sys
 import tempfile
@@ -9,10 +10,9 @@ from typing import Any
 import discord
 from discord.ext import commands
 
+import src.utils.message as msg
 from src.audio.track import Track
 from src.audio.voice_session import EndReason, PlaybackError
-import logging
-import src.utils.message as msg
 
 logger = logging.getLogger(__name__)
 

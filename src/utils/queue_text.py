@@ -1,7 +1,7 @@
 from discord.utils import escape_markdown
 
-from src.audio.track_queue import QueuedTrack
 import src.utils.message as msg
+from src.audio.track_queue import QueuedTrack
 from src.utils.time_conversion import format_track_length
 
 # Long enough for most titles, short enough to stay on one line beside the thumbnail on a computer

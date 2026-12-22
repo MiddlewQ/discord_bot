@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+
 @dataclass(frozen=True)
 class Track:
     """One playable YouTube video, as found by a search or URL."""

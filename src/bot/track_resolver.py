@@ -1,6 +1,7 @@
 """Find the YouTube track for a search text or URL, using yt-dlp."""
 
 import asyncio
+import logging
 from collections.abc import Callable
 from enum import StrEnum, auto
 from typing import Any
@@ -8,10 +9,9 @@ from typing import Any
 from yt_dlp import YoutubeDL
 from yt_dlp.utils import DownloadError, ExtractorError
 
+import src.utils.message as msg
 from src.audio.track import Track
 from src.bot.playback import YTDLP_AUDIO_FORMAT
-import logging
-import src.utils.message as msg
 
 logger = logging.getLogger(__name__)
 

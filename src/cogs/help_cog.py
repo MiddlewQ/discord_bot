@@ -1,8 +1,10 @@
+import logging
+
 import discord
 from discord.ext import commands
-from src.utils.pagination import PaginationView
-import logging
+
 import src.utils.message as msg
+from src.utils.pagination import PaginationView
 
 logger = logging.getLogger(__name__)
 

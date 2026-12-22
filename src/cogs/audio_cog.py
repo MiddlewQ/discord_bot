@@ -1,19 +1,24 @@
-import discord
 import asyncio
+import logging
 from dataclasses import dataclass
+
+import discord
 from discord.ext import commands
 
-from src.bot.admission import CommandRequest, Needs, Reject, check
-from src.bot.playback import AsyncioTimer, DiscordSessionNotifier, DiscordVoiceConnection
-from src.bot.track_resolver import LookupFailure, TrackResolver
+import src.utils.message as msg
 from src.audio.track import Track
 from src.audio.track_queue import Placement
 from src.audio.voice_session import EndReason, PlaybackState, VoiceSession
-import logging
-import src.utils.message as msg
-from src.utils.time_conversion import *
+from src.bot.admission import CommandRequest, Needs, Reject, check
+from src.bot.playback import (
+    AsyncioTimer,
+    DiscordSessionNotifier,
+    DiscordVoiceConnection,
+)
+from src.bot.track_resolver import LookupFailure, TrackResolver
 from src.utils.pagination import LinePaginationView
 from src.utils.queue_text import format_queue_line
+from src.utils.time_conversion import *
 
 logger = logging.getLogger(__name__)
 

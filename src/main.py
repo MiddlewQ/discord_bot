@@ -1,21 +1,23 @@
-import discord
-from discord.ext import commands
-import os, sys
 import asyncio
 import logging
+import os
 import signal
+import sys
 
-#import all of the cogs
-from src.cogs.help_cog import HelpCog
-from src.cogs.audio_cog import AudioCog
-
+import discord
+from discord.ext import commands
 
 # Loading token from .env file
 from dotenv import load_dotenv
 
+import src.utils.message as msg
+from src.cogs.audio_cog import AudioCog
+
+#import all of the cogs
+from src.cogs.help_cog import HelpCog
+
 # Logging
 from src.utils.logging_config import setup_logging
-import src.utils.message as msg
 
 # Not __name__: this file runs with python -m, which makes its __name__ "__main__"
 logger = logging.getLogger("src.main")
