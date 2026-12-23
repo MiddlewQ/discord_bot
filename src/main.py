@@ -78,8 +78,8 @@ async def shutdown(bot: commands.Bot, sig: signal.Signals) -> None:
 
 
 async def main():
-    setup_logging()
     load_dotenv()
+    setup_logging(os.getenv("LOG_LEVEL") or "DEBUG")
 
     token = os.getenv("DISCORD_TOKEN")
     prefix = os.getenv("COMMAND_PREFIX")

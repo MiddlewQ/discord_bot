@@ -23,7 +23,7 @@ LOGGING_CONFIG = {
             "formatter": "standard",
         },
         "file": {
-            "level": "DEBUG",
+            "level": "DEBUG",  # replaced by LOG_LEVEL from .env, if set
             # Adds to the file, so a crash and restart keeps the lines that explain the crash.
             # When the file is full it becomes a backup, and the oldest backup is deleted.
             "class": "logging.handlers.RotatingFileHandler",
@@ -45,7 +45,11 @@ LOGGING_CONFIG = {
 }
 
 
-def setup_logging() -> None:
-    """Send log lines to the console and to logs/bot.log. Call once, when the bot starts."""
+def setup_logging(file_level: str) -> None:
+    """Send log lines to the console and to logs/bot.log. Call once, when the bot starts.
+
+    file_level is the least serious level written to the file, like "DEBUG" or "INFO".
+    """
     LOG_FILE.parent.mkdir(exist_ok=True)
+    LOGGING_CONFIG["handlers"]["file"]["level"] = file_level.upper()
     dictConfig(LOGGING_CONFIG)

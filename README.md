@@ -62,6 +62,14 @@ DISCORD_TOKEN=your_token_here
 COMMAND_PREFIX=!
 ```
 
+Optional settings:
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `LOG_LEVEL` | `DEBUG` | What is written to `logs/bot.log`. Set it to `INFO` to leave out the debug lines. The console always shows `INFO` and up. |
+
+After changing `.env`, run `docker compose up -d` to apply it.
+
 ## Running with Docker Compose
 
 Docker Compose is the recommended way to run the bot.
