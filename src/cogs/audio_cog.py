@@ -147,14 +147,15 @@ class AudioCog(commands.Cog):
         if reject is None:
             return Admitted(vc, user_channel)
 
-        logger.info(msg.LOG_COMMAND_REJECTED.format(
-            user=ctx.author.name,
-            command=ctx.command.name if ctx.command else "unknown",
-            text_channel=ctx.channel.name,
-            reason=reject,
-            user_vc=user_channel.name if user_channel is not None else None,
-            bot_vc=bot_channel.name if bot_channel is not None else None,
-        ))
+        logger.info(
+            "Command rejected: User '%s' ran '%s' in '%s': %s. User voice: '%s', bot voice: '%s'.",
+            ctx.author.name,
+            ctx.command.name if ctx.command else "unknown",
+            ctx.channel.name,
+            reject,
+            user_channel.name if user_channel is not None else None,
+            bot_channel.name if bot_channel is not None else None,
+        )
 
         if reject in REJECT_REPLIES:
             reply = REJECT_REPLIES[reject].format(channel=bot_channel.name if bot_channel is not None else "another channel")
@@ -225,7 +226,10 @@ class AudioCog(commands.Cog):
 
             # The session ended (stop, disconnect) while searching: don't queue into a new one
             if self.session.end_count != end_count:
-                logger.info(msg.LOG_QUEUEING_STOPPED_SESSION_ENDED.format(user=ctx.author.name, added=added, requested=len(queries)))
+                logger.info(
+                    "Queueing stopped: The voice session ended while adding tracks for '%s'. Added %s of %s.",
+                    ctx.author.name, added, len(queries),
+                )
                 return added, True
 
             if track is None:
@@ -287,7 +291,10 @@ class AudioCog(commands.Cog):
 
     def queue_track(self, track: Track) -> Placement:
         placement = self.session.queue.enqueue(track)
-        logger.info(msg.LOG_PLAY_TRACK_QUEUED.format(title=track.title, webpage_url=track.webpage_url))
+        logger.info(
+            "Play command executed: Track '%s' added to queue. Webpage URL: %s.",
+            track.title, track.webpage_url,
+        )
         return placement
 
 
@@ -303,7 +310,10 @@ class AudioCog(commands.Cog):
             if voice is None or voice.channel is None or guild.voice_client is not None:
                 continue
 
-            logger.info(msg.LOG_LEFT_LEFTOVER_VOICE.format(channel=voice.channel.name, guild=guild.name))
+            logger.info(
+                "Startup: Left voice channel '%s' in '%s', left over from a previous run.",
+                voice.channel.name, guild.name,
+            )
             await guild.change_voice_state(channel=None)
 
     @commands.Cog.listener()
@@ -355,7 +365,10 @@ class AudioCog(commands.Cog):
             if vc.channel == user_channel:
                 self.session.on_members_changed()  # restarts the IDLE timeout when idle
                 await ctx.send(embed=discord.Embed(description=msg.JOIN_FAIL_SAME_CHANNEL))
-                logger.info(msg.LOG_JOIN_FAILED_USER_CHANNEL_SAME.format(user=user.name, channel=vc.channel.name))
+                logger.info(
+                    "Join command failed: User '%s' tried to join the same voice channel '%s'.",
+                    user.name, vc.channel.name,
+                )
                 return
 
             # Bot is idle in another channel (admission rejects it when busy there): move
@@ -367,10 +380,16 @@ class AudioCog(commands.Cog):
 
         if old_channel_name is None:
             await ctx.send(embed=discord.Embed(description=msg.BOT_CHANNEL_CONNECTED.format(channel=user_channel.name)))
-            logger.info(msg.LOG_JOIN_CHANNEL_CONNECT.format(user=user.name, channel=user_channel.name))
+            logger.info(
+                "Join command executed: User '%s' connected to new voice channel '%s'.",
+                user.name, user_channel.name,
+            )
         else: 
             await ctx.send(embed=discord.Embed(description=msg.BOT_CHANNEL_MOVED.format(channel=user_channel.name)))
-            logger.info(msg.LOG_JOIN_CHANNEL_MOVE.format(user=user.name, old=old_channel_name, new=user_channel.name))
+            logger.info(
+                "Join command executed: User '%s' moved voice channel from '%s' to '%s'.",
+                user.name, old_channel_name, user_channel.name,
+            )
 
 
     @commands.command(name="play", aliases=["p", "pl"], help=msg.HELP_MESSAGES['play'], usage=msg.HELP_USAGES['play'])
@@ -379,7 +398,7 @@ class AudioCog(commands.Cog):
             return
 
         if not args:
-            logger.info(msg.LOG_PLAY_FAILED_NO_ARGS.format(user=ctx.author.name))
+            logger.info("Play command failed: No arguments provided by '%s'.", ctx.author.name)
             await ctx.send(embed=discord.Embed(description=msg.PLAY_FAIL_NO_ARGS))
             return
 
@@ -392,7 +411,7 @@ class AudioCog(commands.Cog):
             return
 
         if not args:
-            logger.info(msg.LOG_MULTIPLAY_FAILED_NO_ARGS.format(user=ctx.author.name))
+            logger.info("Multiplay command failed: User '%s' provided no arguments.", ctx.author.name)
             await ctx.send(embed=discord.Embed(description=msg.PLAY_FAIL_NO_ARGS))
             return 
 
@@ -417,7 +436,10 @@ class AudioCog(commands.Cog):
         if added < len(searches) and not stopped:
             await ctx.send(embed=discord.Embed(description=msg.MULTIPLAY_SUMMARY.format(added=added, requested=len(searches))))
 
-        logger.info(msg.LOG_MULTIPLAY_EXECUTED.format(added=added, requested=len(searches), user=ctx.author.name))
+        logger.info(
+            "Multiplay command executed: Added %s of %s tracks for '%s'.",
+            added, len(searches), ctx.author.name,
+        )
 
 
     @commands.command(name="pause", help=msg.HELP_MESSAGES["pause"], usage=msg.HELP_USAGES["pause"])
@@ -430,18 +452,21 @@ class AudioCog(commands.Cog):
 
         if state in (PlaybackState.IDLE, PlaybackState.STARTING):
             await ctx.send(embed=discord.Embed(description=msg.FAIL_BOT_NOT_PLAYING))
-            logger.info(msg.LOG_PAUSE_FAILED_NOT_PLAYING.format(user=user.name))
+            logger.info(
+                "Pause command failed: User '%s' attempted to pause playback while nothing is playing.",
+                user.name,
+            )
             return 
 
         if state == PlaybackState.PAUSED:
             await ctx.send(embed=discord.Embed(description=msg.FAIL_BOT_ALREADY_PAUSED))
-            logger.info(msg.LOG_PAUSE_FAILED_ALREADY_PAUSED.format(user=user.name)) 
+            logger.info("Pause command failed: User '%s' attempted to pause playback while already paused.", user.name)
             return 
         
         self.session.pause()
 
         await ctx.send(embed=discord.Embed(description=msg.PAUSED))
-        logger.info(msg.LOG_PAUSE_EXECUTED.format(user=user.name))
+        logger.info("Pause command executed: Paused by '%s'.", user.name)
 
 
     @commands.command(name = "resume", aliases=["r"], help=msg.HELP_MESSAGES['resume'], usage=msg.HELP_USAGES['resume'])
@@ -453,18 +478,24 @@ class AudioCog(commands.Cog):
 
         if state == PlaybackState.PLAYING:
             await ctx.send(embed=discord.Embed(description=msg.FAIL_BOT_ALREADY_PLAYING))
-            logger.info(msg.LOG_RESUME_FAILED_ALREADY_PLAYING.format(user=ctx.author.name))
+            logger.info(
+                "Resume command failed: User '%s' attempted to resume playback while audio is already playing.",
+                ctx.author.name,
+            )
             return
 
         if state != PlaybackState.PAUSED:
             await ctx.send(embed=discord.Embed(description=msg.FAIL_BOT_NOT_PAUSED))
-            logger.info(msg.LOG_RESUME_FAILED_NOT_PAUSED.format(user=ctx.author.name))
+            logger.info(
+                "Resume command failed: User '%s' attempted to resume playback while nothing is paused.",
+                ctx.author.name,
+            )
             return 
 
         self.session.resume()
 
         await ctx.send(embed=discord.Embed(description=msg.RESUMED))
-        logger.info(msg.LOG_RESUME_EXECUTED.format(user=ctx.author.name))
+        logger.info("Resume command executed: Resumed by '%s'.", ctx.author.name)
 
 
     @commands.command(name="skip", aliases=["s"], help=msg.HELP_MESSAGES['skip'], usage=msg.HELP_USAGES['skip'])
@@ -480,7 +511,10 @@ class AudioCog(commands.Cog):
 
         skippable = (PlaybackState.PLAYING, PlaybackState.PAUSED, PlaybackState.STARTING)
         if self.session.state not in skippable or self.session.queue.current is None:
-            logger.info(msg.LOG_SKIP_FAILED_NO_AUDIO.format(user=user.name, channel=vc.channel.name))
+            logger.info(
+                "Skip command failed: User '%s' attempted to skip in '%s', but no track is currently playing.",
+                user.name, vc.channel.name,
+            )
             await ctx.send(embed=discord.Embed(description=msg.SKIP_FAIL_NOTHING_TO_SKIP))
             return
 
@@ -489,7 +523,7 @@ class AudioCog(commands.Cog):
             return
 
         await ctx.send(embed=discord.Embed(description=msg.SKIP_TRACK.format(title=track.title, webpage_url=track.webpage_url)))
-        logger.info(msg.LOG_TRACK_SKIPPED.format(title=track.title, user=user.name))
+        logger.info("Skip command executed: Track '%s' was skipped by '%s'.", track.title, user.name)
 
 
     @commands.command(name="queue", aliases=["q"], help=msg.HELP_MESSAGES['queue'], usage=msg.HELP_USAGES['queue'])
@@ -501,7 +535,7 @@ class AudioCog(commands.Cog):
 
         if queue.is_empty:
             await ctx.send(embed=discord.Embed(description=msg.QUEUE_EMPTY))
-            logger.info(msg.LOG_QUEUE_EMPTY.format(channel=ctx.channel.name))
+            logger.info("Queue command executed: Queue is empty in '%s'.", ctx.channel.name)
             return
 
         vc = self.get_vc(ctx.guild)
@@ -541,12 +575,7 @@ class AudioCog(commands.Cog):
 
         await pagination_view.send(ctx)
 
-        logger.info(
-            msg.LOG_QUEUE_DISPLAYED.format(
-                channel=ctx.channel.name, 
-                number_of_tracks=number_of_tracks
-            )
-        )
+        logger.info("Queue command executed: Showing %s tracks in '%s'.", number_of_tracks, ctx.channel.name)
 
 
     @commands.command(name="playing", aliases=["np"], help=msg.HELP_MESSAGES['playing'], usage=msg.HELP_USAGES['playing'])
@@ -590,7 +619,10 @@ class AudioCog(commands.Cog):
                 return
 
         if not queue.upcoming:
-            logger.info(msg.LOG_REMOVE_FAILED_NO_QUEUE.format(user=ctx.author.name))
+            logger.info(
+                "Remove command failed: User '%s' attempted to remove a track while the queue was empty.",
+                ctx.author.name,
+            )
             await ctx.send(embed=discord.Embed(description=msg.FAIL_QUEUE_EMPTY))
             return
 
@@ -610,9 +642,10 @@ class AudioCog(commands.Cog):
         await ctx.send(embed=embed)
 
         logger.info(
-            msg.LOG_REMOVE_LAST_EXECUTED.format(number=number, user=ctx.author.name)
+            "Remove command executed: Last track, number %s, removed by '%s'."
             if not args
-            else msg.LOG_REMOVE_EXECUTED.format(number=number, user=ctx.author.name)
+            else "Remove command executed: Track number %s removed by '%s'.",
+            number, ctx.author.name,
         )
 
 
@@ -623,13 +656,13 @@ class AudioCog(commands.Cog):
 
         if self.session.queue.is_empty:
             await ctx.send(embed=discord.Embed(description=msg.QUEUE_EMPTY))
-            logger.info(msg.LOG_QUEUE_EMPTY.format(channel=ctx.channel.name))
+            logger.info("Queue command executed: Queue is empty in '%s'.", ctx.channel.name)
             return
 
         self.session.clear()
 
         await ctx.send(embed=discord.Embed(description=msg.QUEUE_CLEARED))
-        logger.info(msg.LOG_CLEAR_EXECUTED.format(user=ctx.author.name))
+        logger.info("Clear command executed: Queue cleared by '%s'.", ctx.author.name)
 
 
     @commands.command(name="stop", aliases=["disconnect"], help=msg.HELP_MESSAGES['stop'], usage=msg.HELP_USAGES['stop'])
@@ -640,7 +673,10 @@ class AudioCog(commands.Cog):
         channel_name = admitted.vc.channel.name
         await self.session.end(EndReason.STOPPED)
 
-        logger.info(msg.LOG_STOP_EXECUTED.format(channel=channel_name, user=ctx.author.name))
+        logger.info(
+            "Stop command executed: Queue cleared and disconnected from '%s' by '%s'.",
+            channel_name, ctx.author.name,
+        )
 
 
     @commands.command(name="status", aliases=["stat"], help=msg.HELP_MESSAGES['status'], usage=msg.HELP_USAGES['status'])

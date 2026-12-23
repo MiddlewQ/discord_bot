@@ -64,7 +64,7 @@ class PaginationView(discord.ui.View):
         if time_label and time_value:
             embed.add_field(name=time_label, value=time_value, inline=False)
 
-        logger.debug(msg.LOG_PAGINATOR_EXECUTED.format(page=self.current_page))
+        logger.debug("Pagination view executed: Page %s.", self.current_page)
         return embed
 
     async def update_message(self):
@@ -166,5 +166,5 @@ class LinePaginationView(PaginationView):
             summary=self.data["summary"],
         ))
 
-        logger.debug(msg.LOG_PAGINATOR_EXECUTED.format(page=self.current_page))
+        logger.debug("Pagination view executed: Page %s.", self.current_page)
         return embed

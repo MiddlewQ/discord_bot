@@ -10,7 +10,6 @@ from discord.ext import commands
 # Loading token from .env file
 from dotenv import load_dotenv
 
-import src.utils.message as msg
 from src.cogs.audio_cog import AudioCog
 
 #import all of the cogs
@@ -36,16 +35,16 @@ async def run_bot(prefix, token):
         channel = getattr(ctx.channel, "name", "a direct message")
 
         if isinstance(error, commands.CommandNotFound):
-            logger.info(msg.LOG_COMMAND_UNKNOWN.format(user=ctx.author.name, message=ctx.message.content, channel=channel))
+            logger.info("Unknown command: User '%s' typed '%s' in '%s'.", ctx.author.name, ctx.message.content, channel)
             return
 
         # cog_check rejects commands outside a server (direct messages)
         if isinstance(error, commands.CheckFailure):
-            logger.info(msg.LOG_COMMAND_NOT_ALLOWED.format(user=ctx.author.name, command=ctx.command, channel=channel))
+            logger.info("Command not allowed: User '%s' ran '%s' in '%s'.", ctx.author.name, ctx.command, channel)
             return
 
         cause = error.original if isinstance(error, commands.CommandInvokeError) else error
-        logger.error(msg.LOG_COMMAND_ERROR.format(user=ctx.author.name, command=ctx.command), exc_info=cause)
+        logger.error("Command error: '%s' by '%s' failed.", ctx.command, ctx.author.name, exc_info=cause)
 
     # Ctrl+C and Docker's stop signal both close the bot cleanly: leave voice, then disconnect
     loop = asyncio.get_running_loop()

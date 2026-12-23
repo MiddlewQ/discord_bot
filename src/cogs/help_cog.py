@@ -30,10 +30,13 @@ class HelpCog(commands.Cog):
         
         if not cmd:
             await ctx.send(embed=discord.Embed(title=":gear: Error", description="Command not found.", color=discord.Color.blue()))
-            logger.info(msg.LOG_HELP_FAILED_INVALID_CMD.format(user=ctx.author.name, command=command))
+            logger.info(
+                "Help command failed: User '%s' attempted to run help for an invalid command '%s'.",
+                ctx.author.name, command,
+            )
             return
 
-        logger.info(msg.LOG_HELP_EXECUTED_CMD.format(user=ctx.author.name, command=cmd))
+        logger.info("Help command executed: User '%s' ran the help command for '%s'.", ctx.author.name, cmd)
         embed = discord.Embed(
             title=f"⚙️ {cmd.name.capitalize()}",
             description=cmd.help,
@@ -77,4 +80,4 @@ class HelpCog(commands.Cog):
         )
 
         await pagination_view.send(ctx)
-        logger.info(msg.LOG_HELP_EXECUTED.format(user=ctx.author.name))
+        logger.info("Help command executed: User '%s' ran the general help command.", ctx.author.name)

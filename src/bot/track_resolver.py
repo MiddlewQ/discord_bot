@@ -9,7 +9,6 @@ from typing import Any
 from yt_dlp import YoutubeDL
 from yt_dlp.utils import DownloadError, ExtractorError
 
-import src.utils.message as msg
 from src.audio.track import Track
 from src.bot.playback import YTDLP_AUDIO_FORMAT
 
@@ -52,7 +51,7 @@ class TrackResolver:
         except (DownloadError, ExtractorError) as error:
             return self._classify_error(query, error)
         except Exception:
-            logger.exception(msg.LOG_YTDLP_FAILED_UNEXPECTED.format(query=query))
+            logger.exception("yt-dlp search failed: Unexpected error while searching for query '%s'.", query)
             return LookupFailure.YTDLP_ERROR
 
         track = self._parse(query, info)
@@ -66,7 +65,10 @@ class TrackResolver:
         )
 
         if track.duration > self.max_seconds:
-            logger.info(msg.LOG_TRACK_TOO_LONG.format(query=query, title=track.title, minutes=track.duration // 60))
+            logger.info(
+                "Search rejected: Track '%s' for query '%s' is %s minutes long.",
+                track.title, query, track.duration // 60,
+            )
             return LookupFailure.TOO_LONG
 
         return track
@@ -75,7 +77,7 @@ class TrackResolver:
         error_text = str(error).lower()
 
         if "this video is not available" in error_text:
-            logger.warning(msg.LOG_YTDLP_FAILED_UNAVAILABLE.format(query=query, error=error))
+            logger.warning("yt-dlp search failed: Video unavailable for query '%s'. Error: %s", query, error)
             return LookupFailure.UNAVAILABLE
 
         if (
@@ -83,41 +85,50 @@ class TrackResolver:
             or "age-restricted" in error_text
             or "this video may be inappropriate" in error_text
         ):
-            logger.warning(msg.LOG_YTDLP_FAILED_AGE_RESTRICTED.format(query=query, error=error))
+            logger.warning("yt-dlp search failed: Age-restricted video for query '%s'. Error: %s", query, error)
             return LookupFailure.AGE_RESTRICTED
 
         if (
             "no supported javascript runtime" in error_text
             or ("javascript runtime" in error_text and "deno" in error_text)
         ):
-            logger.warning(msg.LOG_YTDLP_FAILED_RUNTIME.format(query=query, error=error))
+            logger.warning(
+                "yt-dlp search failed: Missing or unsupported JavaScript runtime for query '%s'. Error: %s",
+                query, error,
+            )
             return LookupFailure.NO_JS_RUNTIME
 
-        logger.warning(msg.LOG_YTDLP_FAILED_EXTRACTION.format(query=query, error=error))
+        logger.warning("yt-dlp search failed: Could not extract info for query '%s'. Error: %s", query, error)
         return LookupFailure.YTDLP_ERROR
 
     def _parse(self, query: str, info: Any) -> Track | LookupFailure:
         if not isinstance(info, dict):
-            logger.warning(msg.LOG_YTDLP_RESULT_INVALID.format(query=query, result_type=type(info).__name__))
+            logger.warning(
+                "yt-dlp search failed: Invalid result type for query '%s'. Result type: %s",
+                query, type(info).__name__,
+            )
             return LookupFailure.NOT_FOUND
 
         # A search returns a list of entries; a URL returns the video itself
         entries = info.get("entries")
         if isinstance(entries, list):
             if not entries:
-                logger.warning(msg.LOG_YTDLP_RESULT_EMPTY.format(query=query))
+                logger.warning("yt-dlp search failed: No entries found for query '%s'.", query)
                 return LookupFailure.NOT_FOUND
             entry = entries[0]
         else:
             entry = info
 
         if not isinstance(entry, dict):
-            logger.warning(msg.LOG_YTDLP_ENTRY_INVALID.format(query=query, entry_type=type(entry).__name__))
+            logger.warning(
+                "yt-dlp search failed: Invalid entry type for query '%s'. Entry type: %s",
+                query, type(entry).__name__,
+            )
             return LookupFailure.NOT_FOUND
 
         webpage_url = entry.get("webpage_url") or entry.get("original_url")
         if not isinstance(webpage_url, str) or not webpage_url:
-            logger.warning(msg.LOG_YTDLP_ENTRY_MISSING_URL.format(query=query))
+            logger.warning("yt-dlp search failed: Entry missing webpage URL for query '%s'.", query)
             return LookupFailure.NOT_FOUND
 
         return Track(

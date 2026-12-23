@@ -31,7 +31,7 @@ Each folder answers one question. Put new code where its question fits.
 - `src/audio/`: what the bot does, ignoring Discord: Track, TrackQueue, VoiceSession. Must not
   import discord or yt-dlp, which is what keeps it testable; it reaches the outside through the
   Protocols in `voice_session.py`, implemented in `bot/playback.py`.
-- `src/utils/`: `message.py` (all strings), `queue_text.py` (rows of `!queue`), `logging_config.py`,
+- `src/utils/`: `message.py` (user-facing text), `queue_text.py` (rows of `!queue`), `logging_config.py`,
   `time_conversion.py` and `pagination.py`.
 
 `!play` flows: `cogs/audio_cog.py` → `bot/admission.py` (may it run here?) → `bot/track_resolver.py`
@@ -45,8 +45,9 @@ time.
 
 - **Commit subjects use lowercase prefixes**: `add:`, `update:`, `fix:`, `refactor:`, `chore:`.
   `chore:` commits get a subject only.
-- **New text goes in `src/utils/message.py`**: user-facing strings and `LOG_*` lines, filled in with
-  `.format()`. Some older log lines are still inline. Delete constants once nothing uses them.
+- **User-facing text goes in `src/utils/message.py`**, filled in with `.format()`. Delete constants
+  once nothing uses them.
+- **Log lines are written where they are logged**, so the level and the text are seen together.
 - **Failure reasons are enums**, turned into text by a dict next to where they are shown:
   `REJECT_REPLIES` and `LOOKUP_REASONS` in the cog, `END_MESSAGES` in `playback.py`. Follow this for
   new failure cases.
