@@ -46,6 +46,7 @@ class TrackResolver:
         search_query = query if query.startswith("http") else f"ytsearch1:{query}"
         loop = asyncio.get_running_loop()
 
+        logger.debug("yt-dlp lookup: '%s'.", search_query)
         try:
             info = await loop.run_in_executor(None, self._extract, search_query)
         except (DownloadError, ExtractorError) as error:
@@ -56,7 +57,15 @@ class TrackResolver:
 
         track = self._parse(query, info)
 
-        if isinstance(track, Track) and track.duration > self.max_seconds:
+        if not isinstance(track, Track):
+            return track
+
+        logger.debug(
+            "yt-dlp picked: '%s' (%s seconds) %s for query '%s'.",
+            track.title, track.duration, track.webpage_url, query,
+        )
+
+        if track.duration > self.max_seconds:
             logger.info(msg.LOG_TRACK_TOO_LONG.format(query=query, title=track.title, minutes=track.duration // 60))
             return LookupFailure.TOO_LONG
 

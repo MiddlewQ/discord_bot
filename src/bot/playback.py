@@ -1,6 +1,7 @@
 import asyncio
 import io
 import logging
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -102,12 +103,12 @@ class DiscordVoiceConnection:
         # yt-dlp downloads the audio itself and pipes it to FFmpeg. YouTube can hand out stream
         # URLs that are only valid after a few seconds (yt-dlp's "available_at"); yt-dlp waits
         # for that, while FFmpeg would request right away and get 403 Forbidden.
+        command = [sys.executable, "-m", "yt_dlp", "--quiet", "--no-warnings", "--no-playlist",
+                   "--format", YTDLP_AUDIO_FORMAT, "--output", "-", track.webpage_url]
+        # shlex.join adds quotes where a shell needs them, so the logged command can be pasted and run
+        logger.debug("Starting yt-dlp: %s", shlex.join(command))
         try:
-            downloader = await start_stream_process(
-                [sys.executable, "-m", "yt_dlp", "--quiet", "--no-warnings", "--no-playlist",
-                 "--format", YTDLP_AUDIO_FORMAT, "--output", "-", track.webpage_url],
-                timeout=STREAM_START_TIMEOUT_SECONDS,
-            )
+            downloader = await start_stream_process(command, timeout=STREAM_START_TIMEOUT_SECONDS)
         except RuntimeError as error:
             logger.warning(f"yt-dlp could not start the stream for '{track.title}': {error}")
             raise PlaybackError(describe_stream_error(str(error))) from error

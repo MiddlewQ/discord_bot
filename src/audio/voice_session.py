@@ -175,6 +175,7 @@ class VoiceSession:
         """A command started working on the session: hold all timeouts until it finishes."""
         self._requests += 1
         self._timer.cancel()
+        logger.debug("Timeouts held: commands running=%s.", self._requests)
 
     def finish_request(self) -> None:
         """A command finished: once none are left, start the timeout that fits the current state."""
@@ -187,13 +188,15 @@ class VoiceSession:
         if self._connection is None:
             return
 
-        if self._connection.human_count() == 0:
+        listeners = self._connection.human_count()
+        if listeners == 0:
             self._start_timeout(EndReason.NO_HUMANS)
             return
 
         match self.state:
             case PlaybackState.PLAYING:
                 self._timer.cancel()
+                logger.debug("No timeout needed: a track is playing, listeners=%s.", listeners)
             case PlaybackState.PAUSED:
                 self._start_timeout(EndReason.PAUSED)
             case PlaybackState.IDLE:
@@ -265,6 +268,7 @@ class VoiceSession:
                 continue
 
             self._timer.cancel()
+            logger.debug("Timeout cancelled: a track started.")
             logger.info("Now playing '%s'.", track.title)
             return True
 
@@ -272,7 +276,9 @@ class VoiceSession:
 
     def _start_timeout(self, reason: EndReason) -> None:
         if self._requests > 0:
-            return  # finish_request() picks the right timeout when the last command finishes
+            # finish_request() picks the right timeout when the last command finishes
+            logger.debug("Timeout not started: reason=%s, a command is still running.", reason)
+            return
 
         seconds = TIMEOUT_SECONDS[reason]
         logger.info("Starting timeout: reason=%s, seconds=%s.", reason, seconds)
