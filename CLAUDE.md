@@ -26,8 +26,8 @@ Each folder answers one question. Put new code where its question fits.
 - `src/cogs/`: what users can type, and which Discord events the bot reacts to. Commands and
   listeners only.
 - `src/bot/`: how the bot does it on Discord. `admission.py` (who may run a command, and where),
-  `playback.py` (yt-dlp into FFmpeg into voice), `track_resolver.py` (YouTube search). May import
-  discord and yt-dlp.
+  `playback.py` (yt-dlp into FFmpeg into voice), `track_resolver.py` (YouTube search),
+  `owner_notifier.py` (direct messages to the bot's owner). May import discord and yt-dlp.
 - `src/audio/`: what the bot does, ignoring Discord: Track, TrackQueue, VoiceSession. Must not
   import discord or yt-dlp, which is what keeps it testable; it reaches the outside through the
   Protocols in `voice_session.py`, implemented in `bot/playback.py`.

@@ -9,8 +9,10 @@ from discord.ext import commands
 
 from dotenv import load_dotenv
 
+from src.bot.owner_notifier import OwnerNotifier
 from src.cogs.audio_cog import AudioCog
 from src.cogs.help_cog import HelpCog
+from src.cogs.owner_cog import OwnerCog
 
 from src.utils.logging_config import setup_logging
 
@@ -66,6 +68,9 @@ async def run_bot(prefix, token):
 
         await bot.add_cog(AudioCog(bot))
         logger.info("AudioCog added to the bot")
+
+        await bot.add_cog(OwnerCog(OwnerNotifier(bot)))
+        logger.info("OwnerCog added to the bot")
         
         await bot.start(token)
 

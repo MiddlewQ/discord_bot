@@ -118,3 +118,7 @@ TIMEOUT_IDLE                        = ":gear: Leaving voice because nothing has 
 # External/session issues
 DISCONNECTED_FROM_VOICE             = ":gear: I was disconnected from voice. Queue cleared."
 SHUTTING_DOWN                       = ":gear: Shutting down. Queue cleared."
+
+# Direct messages to the bot's owner
+OWNER_SERVER_ADDED                  = ":gear: I was added to the server **{server}**."
+OWNER_SERVER_REMOVED                = ":gear: I was removed from the server **{server}**."
