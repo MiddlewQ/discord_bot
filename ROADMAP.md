@@ -9,7 +9,7 @@ what is still useful to know.
 
 ## Now
 
-Item 4, Warn the owner about errors, not started.
+Item 4, Keep the owner informed, not started.
 
 ## 1. Stable track numbers (done)
 
@@ -35,15 +35,19 @@ Log texts are short and written where they are logged; `CLAUDE.md` says when to 
   searches and streams took to start. `LOG_LEVEL=INFO` in `.env` turns it off.
 - Each file keeps its own `logging.getLogger(__name__)`, so every line shows where it came from.
 
-## 4. Warn the owner about errors
+## 4. Keep the owner informed
 
-The owner only notices problems by reading the logs or being in the call.
+The owner only notices problems by reading the logs or being in the call. Send a Discord DM for the
+few things worth knowing, and keep everything else in the log.
 
-- Send errors to the bot's owner as a Discord DM, rate-limited.
-- Use `application_info().owner`, never a hard-coded user: anyone else running this code must get
-  their own warnings, not message the author.
-
-Open question: is a DM the right place, or a channel?
+- "Cannot play songs": sent once after 3 different songs in a row fail, then not again until a song
+  has played.
+- Upgrades of the bot or yt-dlp: old and new version, only when a version changed. The last versions
+  must be saved where they survive a rebuild, and the bot's version must get into the Docker image.
+- The bot was added to or removed from a server.
+- No messages for restarts, single errors or a missing Deno.
+- Ask Discord who owns the bot (`application_info()`), never hard-code a user ID. Otherwise, if
+  someone else runs this code, their bot would send its messages to you instead of to them.
 
 ## 5. Permissions
 
@@ -124,7 +128,7 @@ Requirements:
 4. Respect storage: a size limit, dropping the least-played tracks first.
 5. Off by default, because it would be a problem on devices with little storage.
 6. Document it clearly in the README, since it can affect users a lot.
-7. Warn when space runs low, through the owner warnings in item 4.
+7. Warn when space runs low, through the owner messages in item 4.
 
 ## 11. Other providers
 
