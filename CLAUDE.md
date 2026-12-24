@@ -48,6 +48,12 @@ time.
 - **User-facing text goes in `src/utils/message.py`**, filled in with `.format()`. Delete constants
   once nothing uses them.
 - **Log lines are written where they are logged**, so the level and the text are seen together.
+  Short, with no period at the end, and the user's name where it is known:
+  - INFO: what happened ("viktor paused"), or a request the bot refused on purpose ("Rejected !pause
+    from viktor: already paused").
+  - WARNING: something broke, but the bot carries on. ERROR: the owner needs to look at it. Only these
+    two say "failed".
+  - DEBUG: details for finding out why something happened, as `name=value` where it fits.
 - **Failure reasons are enums**, turned into text by a dict next to where they are shown:
   `REJECT_REPLIES` and `LOOKUP_REASONS` in the cog, `END_MESSAGES` in `playback.py`. Follow this for
   new failure cases.

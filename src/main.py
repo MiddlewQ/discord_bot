@@ -35,16 +35,16 @@ async def run_bot(prefix, token):
         channel = getattr(ctx.channel, "name", "a direct message")
 
         if isinstance(error, commands.CommandNotFound):
-            logger.info("Unknown command: User '%s' typed '%s' in '%s'.", ctx.author.name, ctx.message.content, channel)
+            logger.info("Rejected unknown command from %s in '%s': '%s'", ctx.author.name, channel, ctx.message.content)
             return
 
         # cog_check rejects commands outside a server (direct messages)
         if isinstance(error, commands.CheckFailure):
-            logger.info("Command not allowed: User '%s' ran '%s' in '%s'.", ctx.author.name, ctx.command, channel)
+            logger.info("Rejected !%s from %s in '%s': not allowed there", ctx.command, ctx.author.name, channel)
             return
 
         cause = error.original if isinstance(error, commands.CommandInvokeError) else error
-        logger.error("Command error: '%s' by '%s' failed.", ctx.command, ctx.author.name, exc_info=cause)
+        logger.error("!%s from %s failed", ctx.command, ctx.author.name, exc_info=cause)
 
     # Ctrl+C and Docker's stop signal both close the bot cleanly: leave voice, then disconnect
     loop = asyncio.get_running_loop()
@@ -61,10 +61,10 @@ async def run_bot(prefix, token):
     async with bot:
 
         await bot.add_cog(HelpCog(bot))
-        logger.info("HelpCog initialized and added to the bot.")
+        logger.info("HelpCog added to the bot")
 
         await bot.add_cog(AudioCog(bot))
-        logger.info("AudioCog has been initialized and added to the bot.")
+        logger.info("AudioCog added to the bot")
         
         await bot.start(token)
 
@@ -72,7 +72,7 @@ async def shutdown(bot: commands.Bot, sig: signal.Signals) -> None:
     if bot.is_closed():
         return
 
-    logger.info(f"Received {sig.name}, shutting down.")
+    logger.info("Received %s, shutting down", sig.name)
     await bot.close()
 
 
@@ -92,7 +92,7 @@ async def main():
         sys.exit(1)
 
     await run_bot(prefix, token)
-    logger.info("Bot shut down.")
+    logger.info("Bot shut down")
 
 if __name__ == "__main__":
     asyncio.run(main())

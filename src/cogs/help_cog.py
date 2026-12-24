@@ -19,10 +19,10 @@ class HelpCog(commands.Cog):
         bot_user = self.bot.user
 
         if bot_user is None:
-            logger.warning("Bot is ready but self.bot.user is None.")
+            logger.warning("Bot is ready but self.bot.user is None")
             return
                 
-        logger.info(f'User {self.bot.user} (ID: {bot_user.id})')
+        logger.info("Logged in as %s (ID: %s)", bot_user, bot_user.id)
         
         
     async def show_command_help(self, ctx, command: str):
@@ -30,13 +30,9 @@ class HelpCog(commands.Cog):
         
         if not cmd:
             await ctx.send(embed=discord.Embed(title=":gear: Error", description="Command not found.", color=discord.Color.blue()))
-            logger.info(
-                "Help command failed: User '%s' attempted to run help for an invalid command '%s'.",
-                ctx.author.name, command,
-            )
+            logger.info("Rejected !help from %s: no command named '%s'", ctx.author.name, command)
             return
 
-        logger.info("Help command executed: User '%s' ran the help command for '%s'.", ctx.author.name, cmd)
         embed = discord.Embed(
             title=f"⚙️ {cmd.name.capitalize()}",
             description=cmd.help,
@@ -80,4 +76,3 @@ class HelpCog(commands.Cog):
         )
 
         await pagination_view.send(ctx)
-        logger.info("Help command executed: User '%s' ran the general help command.", ctx.author.name)

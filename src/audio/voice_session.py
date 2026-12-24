@@ -124,7 +124,7 @@ class VoiceSession:
 
     async def on_track_ended(self, failure: str | None = None) -> None:
         if failure is not None and self.queue.current is not None:
-            logger.warning("Track '%s' stopped playing: %s", self.queue.current.title, failure)
+            logger.warning("Failed while playing '%s': %s", self.queue.current.title, failure)
             await self._notifier.track_failed(self.queue.current, failure, self.text_channel_id)
 
         await self._play_next()
@@ -175,7 +175,7 @@ class VoiceSession:
         """A command started working on the session: hold all timeouts until it finishes."""
         self._requests += 1
         self._timer.cancel()
-        logger.debug("Timeouts held: commands running=%s.", self._requests)
+        logger.debug("Timeouts held: commands running=%s", self._requests)
 
     def finish_request(self) -> None:
         """A command finished: once none are left, start the timeout that fits the current state."""
@@ -196,7 +196,7 @@ class VoiceSession:
         match self.state:
             case PlaybackState.PLAYING:
                 self._timer.cancel()
-                logger.debug("No timeout needed: a track is playing, listeners=%s.", listeners)
+                logger.debug("No timeout needed: a track is playing, listeners=%s", listeners)
             case PlaybackState.PAUSED:
                 self._start_timeout(EndReason.PAUSED)
             case PlaybackState.IDLE:
@@ -217,7 +217,7 @@ class VoiceSession:
         if connection is not None:
             await connection.disconnect()
 
-        logger.info("Voice session ended: reason=%s.", reason)
+        logger.info("Voice session ended: reason=%s", reason)
         await self._notifier.session_ended(reason, text_channel_id)
 
     async def _play_next(self) -> None:
@@ -253,23 +253,23 @@ class VoiceSession:
             self._start_task = None
 
             if start_task.cancelled():
-                logger.info("Track '%s' was skipped while starting.", track.title)
+                logger.info("Skipped '%s' while it was starting", track.title)
                 continue
 
             try:
                 start_task.result()  # raises whatever went wrong in play()
             except PlaybackError as error:
-                logger.warning("Could not play track '%s': %s", track.title, error)
+                logger.warning("Failed to start '%s': %s", track.title, error)
                 await self._notifier.track_failed(track, str(error), self.text_channel_id)
                 continue
             except Exception:
-                logger.exception("Failed to play track '%s'.", track.title)
+                logger.exception("Failed to start '%s'", track.title)
                 await self._notifier.track_failed(track, None, self.text_channel_id)
                 continue
 
             self._timer.cancel()
-            logger.debug("Timeout cancelled: a track started.")
-            logger.info("Now playing '%s'.", track.title)
+            logger.debug("Timeout cancelled: a track started")
+            logger.info("Now playing '%s'", track.title)
             return True
 
         return False
@@ -277,10 +277,10 @@ class VoiceSession:
     def _start_timeout(self, reason: EndReason) -> None:
         if self._requests > 0:
             # finish_request() picks the right timeout when the last command finishes
-            logger.debug("Timeout not started: reason=%s, a command is still running.", reason)
+            logger.debug("Timeout not started: reason=%s, a command is still running", reason)
             return
 
         seconds = TIMEOUT_SECONDS[reason]
-        logger.info("Starting timeout: reason=%s, seconds=%s.", reason, seconds)
+        logger.debug("Timeout started: reason=%s, seconds=%s", reason, seconds)
         self._timer.start(seconds, partial(self.end, reason))
 

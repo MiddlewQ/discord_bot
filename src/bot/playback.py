@@ -110,7 +110,7 @@ class DiscordVoiceConnection:
         try:
             downloader = await start_stream_process(command, timeout=STREAM_START_TIMEOUT_SECONDS)
         except RuntimeError as error:
-            logger.warning(f"yt-dlp could not start the stream for '{track.title}': {error}")
+            logger.warning("yt-dlp failed to start '%s': %s", track.title, error)
             raise PlaybackError(describe_stream_error(str(error))) from error
 
         stdout = downloader.stdout
@@ -146,17 +146,17 @@ class DiscordVoiceConnection:
         ffmpeg_errors.close()
 
         if error is not None:
-            logger.warning(f"Playback of '{track.title}' ended with error: {error}")
+            logger.warning("Failed while playing '%s': %s", track.title, error)
             return msg.PLAYBACK_FAIL_UNKNOWN
 
         if ffmpeg_output:
-            logger.warning(f"FFmpeg failed while playing '{track.title}': {ffmpeg_output}")
+            logger.warning("FFmpeg failed while playing '%s': %s", track.title, ffmpeg_output)
             return msg.PLAYBACK_FAIL_DECODE
 
         if downloader.poll() not in (None, 0):
             assert downloader.stderr is not None
             ytdlp_output = downloader.stderr.read().decode(errors="replace").strip()
-            logger.warning(f"yt-dlp failed while playing '{track.title}': {ytdlp_output}")
+            logger.warning("yt-dlp failed while playing '%s': %s", track.title, ytdlp_output)
             return describe_stream_error(ytdlp_output)
 
         return None
@@ -218,7 +218,7 @@ class DiscordSessionNotifier:
         channel = self._bot.get_channel(text_channel_id)
 
         if not isinstance(channel, discord.abc.Messageable):
-            logger.warning(f"Session text channel {text_channel_id} not found. Message not sent: {message}")
+            logger.warning("Session text channel %s not found, message not sent: %s", text_channel_id, message)
             return
 
         await channel.send(embed=discord.Embed(description=message))
