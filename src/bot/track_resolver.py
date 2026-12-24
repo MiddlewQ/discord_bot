@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import time
 from collections.abc import Callable
 from enum import StrEnum, auto
 from typing import Any
@@ -46,6 +47,7 @@ class TrackResolver:
         loop = asyncio.get_running_loop()
 
         logger.debug("yt-dlp lookup: '%s'", search_query)
+        started = time.monotonic()
         try:
             info = await loop.run_in_executor(None, self._extract, search_query)
         except (DownloadError, ExtractorError) as error:
@@ -54,14 +56,15 @@ class TrackResolver:
             logger.exception("Search failed for '%s': unexpected error", query)
             return LookupFailure.YTDLP_ERROR
 
+        search_seconds = time.monotonic() - started
         track = self._parse(query, info)
 
         if not isinstance(track, Track):
             return track
 
         logger.debug(
-            "yt-dlp picked: '%s' (%s seconds) %s for query '%s'",
-            track.title, track.duration, track.webpage_url, query,
+            "yt-dlp picked: '%s' (%s seconds) %s for query '%s', search took %.1f s",
+            track.title, track.duration, track.webpage_url, query, search_seconds,
         )
 
         if track.duration > self.max_seconds:

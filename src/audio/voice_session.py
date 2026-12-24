@@ -281,6 +281,6 @@ class VoiceSession:
             return
 
         seconds = TIMEOUT_SECONDS[reason]
-        logger.debug("Timeout started: reason=%s, seconds=%s", reason, seconds)
+        logger.debug("Timeout started: reason=%s, seconds=%s, queued=%s", reason, seconds, len(self.queue.upcoming))
         self._timer.start(seconds, partial(self.end, reason))
 

@@ -5,6 +5,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import time
 from collections.abc import Awaitable, Callable, Coroutine
 from typing import Any
 
@@ -107,11 +108,13 @@ class DiscordVoiceConnection:
                    "--format", YTDLP_AUDIO_FORMAT, "--output", "-", track.webpage_url]
         # shlex.join adds quotes where a shell needs them, so the logged command can be pasted and run
         logger.debug("Starting yt-dlp: %s", shlex.join(command))
+        started = time.monotonic()
         try:
             downloader = await start_stream_process(command, timeout=STREAM_START_TIMEOUT_SECONDS)
         except RuntimeError as error:
             logger.warning("yt-dlp failed to start '%s': %s", track.title, error)
             raise PlaybackError(describe_stream_error(str(error))) from error
+        logger.debug("yt-dlp audio for '%s' started after %.1f s", track.title, time.monotonic() - started)
 
         stdout = downloader.stdout
         assert isinstance(stdout, io.BufferedReader)
