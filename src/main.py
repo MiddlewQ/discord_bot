@@ -46,6 +46,11 @@ async def run_bot(prefix, token):
         cause = error.original if isinstance(error, commands.CommandInvokeError) else error
         logger.error("!%s from %s failed", ctx.command, ctx.author.name, exc_info=cause)
 
+    # discord.py waits for this before running the command, so the log shows the command before its result
+    @bot.before_invoke
+    async def log_command(ctx: commands.Context) -> None:
+        logger.info("%s typed !%s in '%s'", ctx.author.name, ctx.command, ctx.channel)
+
     # Ctrl+C and Docker's stop signal both close the bot cleanly: leave voice, then disconnect
     loop = asyncio.get_running_loop()
     shutdown_tasks: set[asyncio.Task] = set()  # asyncio only keeps weak references to tasks

@@ -311,10 +311,6 @@ class AudioCog(commands.Cog):
             await guild.change_voice_state(channel=None)
 
     @commands.Cog.listener()
-    async def on_command(self, ctx):
-        logger.info("%s typed !%s in '%s'", ctx.author.name, ctx.command.name, ctx.channel.name)
-
-    @commands.Cog.listener()
     async def on_voice_state_update(self, member: discord.Member, before: discord.VoiceState, after: discord.VoiceState):
         if self.bot.user is not None and member.id == self.bot.user.id:
             if before.channel is not None and after.channel is None:
