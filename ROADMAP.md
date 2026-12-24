@@ -9,7 +9,7 @@ what is still useful to know.
 
 ## Now
 
-Item 3, Logging cleanup, not started.
+Item 4, Warn the owner about errors, not started.
 
 ## 1. Stable track numbers (done)
 
@@ -26,16 +26,14 @@ until it has played, and `!queue` and `!remove` use it.
 `!queue` is now one compact text list, 10 tracks per page, with one `#number` per row. The current
 track stays on every page with its number, and buttons only appear when there is more than one page.
 
-## 3. Logging cleanup
+## 3. Logging cleanup (done)
 
-The bot logs to several files without the content justifying it, and DEBUG is hardly used.
+Everything goes to one file, `logs/bot.log`, which survives restarts. The console shows INFO and up.
+Log texts are short and written where they are logged; `CLAUDE.md` says when to use each level.
 
-- Aim for one log file plus console, with DEBUG for real detail such as yt-dlp commands and timeout
-  decisions.
-- The owner dislikes a logger defined at the top of every file. That is the Python standard
-  (`logging.getLogger(__name__)`), so decide whether to keep it with a simpler setup or replace it.
-- Fix `disabled_existing_loggers` in `logging_config.py`, a typo for `disable_existing_loggers` that
-  makes the setting ignored.
+- DEBUG explains timeout decisions, what was searched and picked, the yt-dlp command, and how long
+  searches and streams took to start. `LOG_LEVEL=INFO` in `.env` turns it off.
+- Each file keeps its own `logging.getLogger(__name__)`, so every line shows where it came from.
 
 ## 4. Warn the owner about errors
 
@@ -104,6 +102,8 @@ Fun numbers on what gets played, kept across restarts.
 
 Genre and "non-songs" need outside metadata or some analysis, so they can come later.
 
+Open question: should old Discord history be imported once, so the stats don't start from zero?
+
 ## 10. Prefetch and cache
 
 Goal: both speed and reliability, including on the Pi's bad internet. Downloading before playing
@@ -142,6 +142,18 @@ List all features and settings. Also fix "both is available" in Notes.
 
 ## Smaller items
 
+- Bug: when everyone leaves, the 2-minute timeout starts, but the next track starting cancels it, so
+  the bot keeps playing to an empty channel. The cause is `_start_first_playable` in
+  `voice_session.py`, which cancels the timeout without checking whether anyone is there.
+- Restart once a day while idle, because yt-dlp is only updated when the container starts.
+- Start the bot even if the yt-dlp update fails. The Docker CMD joins the two with `&&`, so without
+  internet or with PyPI down the bot never starts.
+- Recognise private videos. They count as an unknown yt-dlp error, so users get a vague reason and
+  the log shows a WARNING instead of INFO.
+- Send yt-dlp's own warnings to `logs/bot.log`. Now they are only printed in the terminal, so a
+  missing Deno shows up in the log as a 403 and nothing else. A missing Deno should be an ERROR.
+- Pressing Ctrl+C twice made shutdown take 30 seconds and log a "Session is closed" traceback. A
+  second signal should be ignored while the bot is already closing.
 - For the few seconds a track is starting, `!clear` empties the queue but the starting track still
   plays.
 - Drop mistaken duplicates: if separate commands add the same YouTube video within about 2 seconds,
