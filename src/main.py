@@ -7,15 +7,11 @@ import sys
 import discord
 from discord.ext import commands
 
-# Loading token from .env file
 from dotenv import load_dotenv
 
 from src.cogs.audio_cog import AudioCog
-
-#import all of the cogs
 from src.cogs.help_cog import HelpCog
 
-# Logging
 from src.utils.logging_config import setup_logging
 
 # Not __name__: this file runs with python -m, which makes its __name__ "__main__"
