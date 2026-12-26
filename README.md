@@ -92,7 +92,8 @@ Stop the bot:
 docker compose down
 ```
 
-Logs are saved in the `logs/` directory.
+Logs are saved in the `logs/` directory. The `data/` directory holds what the bot needs to remember
+between restarts, such as the last yt-dlp version.
 
 ## Running with Docker manually
 
@@ -114,13 +115,14 @@ Follow logs:
 docker logs -f discord_bot
 ```
 
-To persist logs on the host machine:
+To keep logs and data on the host machine:
 
 ```bash
-mkdir -p logs
+mkdir -p logs data
 
 docker run -d --name discord_bot --env-file .env \
   -v "$PWD/logs:/usr/src/app/logs" \
+  -v "$PWD/data:/usr/src/app/data" \
   discord_bot:latest
 ```
 

@@ -1,6 +1,7 @@
 .env
 __pycache__/
 logs/
+data/
 .venv
 
 # AI

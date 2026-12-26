@@ -33,7 +33,7 @@ Each folder answers one question. Put new code where its question fits.
   keeps it testable; it reaches the outside through the Protocols in `voice_session.py`,
   implemented in `bot/playback.py`.
 - `src/utils/`: `message.py` (user-facing text), `queue_text.py` (rows of `!queue`), `logging_config.py`,
-  `time_conversion.py` and `pagination.py`.
+  `time_conversion.py`, `pagination.py` and `version_history.py` (what was upgraded since last start).
 
 `!play` flows: `cogs/audio_cog.py` → `bot/admission.py` (may it run here?) → `bot/track_resolver.py`
 (find the track) → `audio/voice_session.py` (queue and play it) → `bot/playback.py` (make Discord

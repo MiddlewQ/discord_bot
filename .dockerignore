@@ -4,6 +4,7 @@ __pycache__/
 *.pyd
 
 logs/
+data/
 *.log
 .git/
 .gitignore
