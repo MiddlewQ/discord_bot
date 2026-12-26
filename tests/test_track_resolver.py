@@ -93,6 +93,15 @@ def test_tracks_over_the_limit_are_too_long():
 
 @pytest.mark.parametrize("error_text, expected", [
     ("ERROR: [youtube] abc: This video is not available", LookupFailure.UNAVAILABLE),
+    ("ERROR: [youtube] abc: This video is unavailable", LookupFailure.UNAVAILABLE),
+    ("ERROR: [youtube] abc: Private video. If the owner has granted you access, sign in", LookupFailure.UNAVAILABLE),
+    ("ERROR: This video has been removed for violating YouTube's policy", LookupFailure.UNAVAILABLE),
+    ("ERROR: The uploader has not made this video available in your country", LookupFailure.UNAVAILABLE),
+    ("ERROR: Join this channel to get access to members-only content", LookupFailure.UNAVAILABLE),
+    ("ERROR: Unsupported URL: https://example.com/", LookupFailure.NOT_FOUND),
+    # These are about the bot, not one video
+    ("ERROR: Video unavailable. The current session has been rate-limited by YouTube", LookupFailure.YTDLP_ERROR),
+    ("ERROR: Sign in to confirm you're not a bot", LookupFailure.YTDLP_ERROR),
     ("ERROR: Sign in to confirm your age", LookupFailure.AGE_RESTRICTED),
     ("ERROR: This video may be inappropriate for some users", LookupFailure.AGE_RESTRICTED),
     ("ERROR: No supported JavaScript runtime could be found", LookupFailure.NO_JS_RUNTIME),

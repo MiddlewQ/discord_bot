@@ -1,5 +1,6 @@
 import asyncio
 
+from src.audio.playback_health import PlaybackHealth
 from src.audio.track import Track
 from src.audio.voice_session import TIMEOUT_SECONDS, EndReason, PlaybackError, PlaybackState, VoiceSession
 
@@ -90,6 +91,10 @@ class RecordingNotifier:
     def __init__(self):
         self.failed: list[tuple[str, str | None, int | None]] = []
         self.ended: list[tuple[EndReason, int | None]] = []
+        self.broken_reports = 0
+
+    def playback_broken(self) -> None:
+        self.broken_reports += 1
 
     async def track_failed(self, track, reason, text_channel_id) -> None:
         self.failed.append((track.title, reason, text_channel_id))
@@ -100,7 +105,7 @@ class RecordingNotifier:
 
 def attached_session(*titles: str, humans: int = 1, failing: tuple[str, ...] = ()):
     notifier, timer = RecordingNotifier(), FakeTimer()
-    session = VoiceSession(notifier, timer)
+    session = VoiceSession(notifier, timer, PlaybackHealth(on_broken=notifier.playback_broken))
     connection = FakeConnection(humans=humans, failing=failing)
     session.attach(connection, TEXT_CHANNEL)
     for title in titles:
@@ -111,7 +116,7 @@ def attached_session(*titles: str, humans: int = 1, failing: tuple[str, ...] = (
 # Connecting
 
 def test_new_session_is_disconnected():
-    session = VoiceSession(RecordingNotifier(), FakeTimer())
+    session = VoiceSession(RecordingNotifier(), FakeTimer(), PlaybackHealth(on_broken=lambda: None))
 
     assert session.state == PlaybackState.DISCONNECTED
 
@@ -277,6 +282,37 @@ def test_normal_end_is_not_reported_as_failure():
     asyncio.run(connection.finish())
 
     assert notifier.failed == []
+
+
+def test_three_tracks_failing_to_start_are_reported_as_broken():
+    session, _, _, notifier = attached_session("a", "b", "c", failing=("a", "b", "c"))
+
+    asyncio.run(session.start(TEXT_CHANNEL))
+
+    assert notifier.broken_reports == 1
+
+
+def test_three_tracks_failing_after_they_started_are_reported_as_broken():
+    async def scenario():
+        session, connection, _, notifier = attached_session("a", "b", "c")
+        await session.start(TEXT_CHANNEL)
+        for _ in range(3):
+            await connection.finish("403")
+
+        assert notifier.broken_reports == 1
+
+    asyncio.run(scenario())
+
+
+def test_a_track_that_played_between_failures_means_playback_works():
+    async def scenario():
+        session, connection, _, notifier = attached_session("a", "b", "c", "d", failing=("a", "b", "d"))
+        await session.start(TEXT_CHANNEL)
+        await connection.finish()  # c played to its end, then d fails
+
+        assert notifier.broken_reports == 0
+
+    asyncio.run(scenario())
 
 
 def test_all_tracks_failing_starts_idle_timeout():

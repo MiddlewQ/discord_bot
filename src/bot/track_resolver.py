@@ -16,6 +16,21 @@ from src.bot.playback import YTDLP_AUDIO_FORMAT
 logger = logging.getLogger(__name__)
 
 
+# Parts of yt-dlp's error texts, in lower case, that mean YouTube doesn't let the bot play this one video
+BLOCKED_VIDEO_TEXTS = (
+    "this video is not available",
+    "video unavailable",
+    "video is unavailable",
+    "private video",
+    "video is private",
+    "video has been removed",
+    "available in your country",
+    "members-only",
+    "channel's members",
+    "drm protected",
+)
+
+
 class LookupFailure(StrEnum):
     NOT_FOUND = auto()
     UNAVAILABLE = auto()
@@ -76,9 +91,18 @@ class TrackResolver:
     def _classify_error(self, query: str, error: Exception) -> LookupFailure:
         error_text = str(error).lower()
 
-        if "this video is not available" in error_text:
+        # Checked first: this text also says "video unavailable", but YouTube is blocking the bot, not one video
+        if "rate-limited" in error_text:
+            logger.warning("Search failed for '%s': YouTube is rate-limiting the bot: %s", query, error)
+            return LookupFailure.YTDLP_ERROR
+
+        if any(text in error_text for text in BLOCKED_VIDEO_TEXTS):
             logger.info("Rejected '%s': video unavailable (%s)", query, error)
             return LookupFailure.UNAVAILABLE
+
+        if "unsupported url" in error_text:
+            logger.info("Rejected '%s': yt-dlp does not support this link", query)
+            return LookupFailure.NOT_FOUND
 
         if (
             "sign in to confirm your age" in error_text

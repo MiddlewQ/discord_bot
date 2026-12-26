@@ -28,9 +28,10 @@ Each folder answers one question. Put new code where its question fits.
 - `src/bot/`: how the bot does it on Discord. `admission.py` (who may run a command, and where),
   `playback.py` (yt-dlp into FFmpeg into voice), `track_resolver.py` (YouTube search),
   `owner_notifier.py` (direct messages to the bot's owner). May import discord and yt-dlp.
-- `src/audio/`: what the bot does, ignoring Discord: Track, TrackQueue, VoiceSession. Must not
-  import discord or yt-dlp, which is what keeps it testable; it reaches the outside through the
-  Protocols in `voice_session.py`, implemented in `bot/playback.py`.
+- `src/audio/`: what the bot does, ignoring Discord: Track, TrackQueue, VoiceSession,
+  PlaybackHealth (can the bot play songs at all). Must not import discord or yt-dlp, which is what
+  keeps it testable; it reaches the outside through the Protocols in `voice_session.py`,
+  implemented in `bot/playback.py`.
 - `src/utils/`: `message.py` (user-facing text), `queue_text.py` (rows of `!queue`), `logging_config.py`,
   `time_conversion.py` and `pagination.py`.
 

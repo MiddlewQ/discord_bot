@@ -122,3 +122,4 @@ SHUTTING_DOWN                       = ":gear: Shutting down. Queue cleared."
 # Direct messages to the bot's owner
 OWNER_SERVER_ADDED                  = ":gear: I was added to the server **{server}**."
 OWNER_SERVER_REMOVED                = ":gear: I was removed from the server **{server}**."
+OWNER_PLAYBACK_BROKEN               = ":gear: I cannot play songs: {number} different songs in a row failed. The log says why."

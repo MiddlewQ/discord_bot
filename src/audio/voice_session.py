@@ -5,6 +5,7 @@ from enum import StrEnum, auto
 from functools import partial
 from typing import Any, Protocol
 
+from src.audio.playback_health import PlaybackHealth
 from src.audio.track import Track
 from src.audio.track_queue import TrackQueue
 
@@ -79,13 +80,14 @@ class SessionNotifier(Protocol):
 class VoiceSession:
     """One voice connection with its track queue, text channel lock and timeouts."""
 
-    def __init__(self, notifier: SessionNotifier, timer: Timer):
+    def __init__(self, notifier: SessionNotifier, timer: Timer, health: PlaybackHealth):
         self.queue = TrackQueue()
         # Where session messages go; admission only accepts commands from it while connected
         self.text_channel_id: int | None = None
         self._connection: VoiceConnection | None = None
         self._notifier = notifier
         self._timer = timer
+        self._health = health
         # Commands currently working on the session; no timeout runs while there are any
         self._requests = 0
         self._end_count = 0
@@ -123,9 +125,11 @@ class VoiceSession:
         await self._play_next()
 
     async def on_track_ended(self, failure: str | None = None) -> None:
-        if failure is not None and self.queue.current is not None:
+        if failure is None:
+            self._health.song_played()
+        elif self.queue.current is not None:
             logger.warning("Failed while playing '%s': %s", self.queue.current.title, failure)
-            await self._notifier.track_failed(self.queue.current, failure, self.text_channel_id)
+            await self._report_failure(self.queue.current, failure)
 
         await self._play_next()
 
@@ -260,11 +264,11 @@ class VoiceSession:
                 start_task.result()  # raises whatever went wrong in play()
             except PlaybackError as error:
                 logger.warning("Failed to start '%s': %s", track.title, error)
-                await self._notifier.track_failed(track, str(error), self.text_channel_id)
+                await self._report_failure(track, str(error))
                 continue
             except Exception:
                 logger.exception("Failed to start '%s'", track.title)
-                await self._notifier.track_failed(track, None, self.text_channel_id)
+                await self._report_failure(track, None)
                 continue
 
             self._timer.cancel()
@@ -273,6 +277,10 @@ class VoiceSession:
             return True
 
         return False
+
+    async def _report_failure(self, track: Track, reason: str | None) -> None:
+        self._health.song_failed(track.webpage_url)
+        await self._notifier.track_failed(track, reason, self.text_channel_id)
 
     def _start_timeout(self, reason: EndReason) -> None:
         if self._requests > 0:

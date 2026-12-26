@@ -1,11 +1,13 @@
 import asyncio
 import logging
 from dataclasses import dataclass
+from functools import partial
 
 import discord
 from discord.ext import commands
 
 import src.utils.message as msg
+from src.audio.playback_health import PlaybackHealth
 from src.audio.track import Track
 from src.audio.track_queue import Placement
 from src.audio.voice_session import EndReason, PlaybackState, VoiceSession
@@ -35,6 +37,9 @@ LOOKUP_REASONS = {
     LookupFailure.YTDLP_ERROR: msg.PLAY_FAIL_YTDLP_ERROR,
     LookupFailure.TOO_LONG: msg.PLAY_FAIL_VIDEO_TOO_LONG,
 }
+
+# Failed searches where the bot is the problem; the other reasons are about the video itself
+BOT_LOOKUP_FAILURES = {LookupFailure.NO_JS_RUNTIME, LookupFailure.YTDLP_ERROR}
 
 
 # Replies for rejected commands; WRONG_TEXT_CHANNEL has none on purpose (replies in other channels clutter them)
@@ -74,7 +79,9 @@ class AudioCog(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot: commands.Bot = bot
         
-        self.session = VoiceSession(DiscordSessionNotifier(bot), AsyncioTimer())
+        # dispatch() sends out an event of our own, which OwnerCog listens for as on_playback_broken
+        self.health = PlaybackHealth(on_broken=partial(bot.dispatch, "playback_broken"))
+        self.session = VoiceSession(DiscordSessionNotifier(bot), AsyncioTimer(), self.health)
         self.resolver = TrackResolver(max_seconds=MAX_TRACK_SECONDS)
         # Joining voice takes a moment, and two commands joining at once would share a half-connected client
         self._join_lock = asyncio.Lock()
@@ -281,6 +288,9 @@ class AudioCog(commands.Cog):
 
         if isinstance(result, Track):
             return result
+
+        if result in BOT_LOOKUP_FAILURES:
+            self.health.song_failed(query)
 
         reason = LOOKUP_REASONS[result].format(minutes=self.resolver.max_seconds // 60)
         await ctx.send(embed=discord.Embed(description=msg.PLAY_FAIL_TRACK.format(
