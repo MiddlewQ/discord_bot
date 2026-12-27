@@ -52,7 +52,7 @@ only logged. `OWNER_MESSAGES=off` turns the DMs off.
 Someone who opens the project should see from the folder names what the bot does. `cogs`, `bot`,
 `audio` and `utils` don't show that. The new folders are named after their job:
 
-- `commands/`: what users type, who may do it, and the replies.
+- `commands/`: what users type, who may do it, and which reply they get.
 - `sources/`: finds a song and fetches its audio. The only place that runs yt-dlp.
 - `player/`: the queue, what plays next and when the bot leaves. Now `audio/`.
 - `voice/`: gets the sound into the Discord call, through FFmpeg.
@@ -74,8 +74,12 @@ One thing has to change for this, in a commit of its own: `OwnerCog` checks for 
 Move that check out, and let it announce an upgrade with an event, like `playback_broken` does.
 `version_history.py` then sits directly in `src/`.
 
-Open question: `playback.py` has to be split between `sources/` and `voice/`, but its `play()` starts
-yt-dlp, feeds it to FFmpeg, and reads the errors of both when a track ends. Where should the line go?
+`playback.py` is split like this:
+
+- `sources/audio_stream.py` starts yt-dlp, stops it and explains its errors. It hands `voice/` the
+  running process; a class around it can wait until item 11.
+- `voice/` feeds that process to FFmpeg, plays it in Discord and explains FFmpeg's errors.
+- `DiscordSessionNotifier` goes in `commands/` for now, and moves on in item 7.
 
 When done: update the folder names in `CLAUDE.md`, `README.md` and the later items here, build the
 Docker image, and try `!play`, `!skip` and `!stop` in Discord.
@@ -101,6 +105,12 @@ already receives `author_id`.
   with a `!stop` during a search. Simple commands like `!pause` stay as they are.
 - `LookupFailure` has to move to `src/audio/` with it, because `src/audio/` must not import the yt-dlp
   code it sits next to now.
+- Then a new folder, `channel_messages/`, for how the bot's messages in the text channel look. It gets
+  the cards (now in `AudioCog`), `queue_text.py`, `pagination.py` and `DiscordSessionNotifier`.
+  - Commands decide which message to send, and this folder builds and sends it. Short replies like
+    "Paused." go through a small `reply()` helper there. The wording stays in `messages.py`.
+  - Cards are given finished facts, like the wait in seconds, and don't read the session themselves.
+  - `SongAdder` decides whether a song is playing or waiting, and the folder posts the card that fits.
 - A separate command queues a YouTube playlist.
 - A normal link in `!play` keeps adding only that one video.
 
@@ -153,6 +163,9 @@ alone would trade speed for reliability.
   are queued anyway, so they can then play from a file.
 - Cache: keep often-played tracks locally, which also reduces the dependency on yt-dlp.
 
+So far, `voice/` only accepts audio from yt-dlp. Let it accept saved files too, for example with an
+`AudioStream` class that can be read, closed, and asked why it failed.
+
 Requirements:
 
 1. Don't save junk: a track someone queued by mistake or skipped shouldn't be kept. For example,
@@ -195,6 +208,8 @@ List all features and settings. Also fix "both is available" in Notes.
 - Bug: when everyone leaves, the 2-minute timeout starts, but the next track starting cancels it, so
   the bot keeps playing to an empty channel. The cause is `_start_first_playable` in
   `voice_session.py`, which cancels the timeout without checking whether anyone is there.
+- Make playback failures an enum in `player/`, like `LookupFailure`, and turn them into text where they
+  are shown. Then `sources/` and `voice/` don't need `messages.py`.
 - Restart once a day while idle, because yt-dlp is only updated when the container starts.
 - Start the bot even if the yt-dlp update fails. The Docker CMD joins the two with `&&`, so without
   internet or with PyPI down the bot never starts.
