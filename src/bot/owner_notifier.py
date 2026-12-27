@@ -24,13 +24,13 @@ class OwnerNotifier:
     def __init__(self, bot: commands.Bot):
         self._bot = bot
 
-    async def send(self, message: str) -> None:
+    async def send(self, card: discord.Embed) -> None:
         try:
             owner = await self._find_owner()
-            await owner.send(embed=discord.Embed(description=message))
+            await owner.send(embed=card)
         # For example when the owner's privacy settings block direct messages
         except discord.HTTPException as error:
-            logger.warning("Message to the owner failed: %s: %s", error, message)
+            logger.warning("Message to the owner failed: %s: %s", error, card.title)
 
     async def send_or_update(self, card: discord.Embed) -> None:
         """Send a card, or edit the newest message if that is a card with the same title.

@@ -11,6 +11,12 @@ from src.utils.version_history import BOT_NAME, is_bot_patch, read_bot_version, 
 
 logger = logging.getLogger(__name__)
 
+# The colour says how much the owner needs to care, so red stays reserved for things that need fixing
+COLOR_PROBLEM = discord.Color.red()
+COLOR_INFO = discord.Color.blue()
+COLOR_GAINED = discord.Color.green()
+COLOR_LOST = discord.Color.light_grey()
+
 
 class OwnerCog(commands.Cog):
     """Tells the bot's owner about the few events worth a direct message."""
@@ -32,7 +38,7 @@ class OwnerCog(commands.Cog):
         if not news:
             return
 
-        card = discord.Embed(title=msg.OWNER_UPGRADED, color=discord.Color.blue(), timestamp=discord.utils.utcnow())
+        card = discord.Embed(title=msg.OWNER_UPGRADED, color=COLOR_INFO, timestamp=discord.utils.utcnow())
         for change in news:
             card.add_field(
                 name=change.name,
@@ -45,14 +51,26 @@ class OwnerCog(commands.Cog):
     @commands.Cog.listener()
     async def on_guild_join(self, guild: discord.Guild) -> None:
         logger.info("Added to server '%s'", guild.name)
-        await self._notifier.send(msg.OWNER_SERVER_ADDED.format(server=discord.utils.escape_markdown(guild.name)))
+        await self._notifier.send(discord.Embed(
+            title=msg.OWNER_SERVER_ADDED,
+            description=discord.utils.escape_markdown(guild.name),
+            color=COLOR_GAINED,
+        ))
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild) -> None:
         logger.info("Removed from server '%s'", guild.name)
-        await self._notifier.send(msg.OWNER_SERVER_REMOVED.format(server=discord.utils.escape_markdown(guild.name)))
+        await self._notifier.send(discord.Embed(
+            title=msg.OWNER_SERVER_REMOVED,
+            description=discord.utils.escape_markdown(guild.name),
+            color=COLOR_LOST,
+        ))
 
     # Our own event, sent by AudioCog when several different songs in a row have failed
     @commands.Cog.listener()
     async def on_playback_broken(self) -> None:
-        await self._notifier.send(msg.OWNER_PLAYBACK_BROKEN.format(number=FAILED_SONGS_LIMIT))
+        await self._notifier.send(discord.Embed(
+            title=msg.OWNER_PLAYBACK_BROKEN,
+            description=msg.OWNER_PLAYBACK_BROKEN_DETAILS.format(number=FAILED_SONGS_LIMIT),
+            color=COLOR_PROBLEM,
+        ))
