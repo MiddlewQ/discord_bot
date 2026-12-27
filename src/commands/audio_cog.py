@@ -18,7 +18,7 @@ from src.player.track import Track
 from src.player.track_queue import Placement
 from src.player.voice_session import EndReason, PlaybackState, VoiceSession
 from src.sources.track_resolver import LookupFailure, TrackResolver, is_link
-from src.voice.playback import DiscordVoiceConnection
+from src.voice.voice_connection import DiscordVoiceConnection
 
 logger = logging.getLogger(__name__)
 
