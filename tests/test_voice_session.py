@@ -1,8 +1,8 @@
 import asyncio
 
-from src.audio.playback_health import PlaybackHealth
-from src.audio.track import Track
-from src.audio.voice_session import TIMEOUT_SECONDS, EndReason, PlaybackError, PlaybackState, VoiceSession
+from src.player.playback_health import PlaybackHealth
+from src.player.track import Track
+from src.player.voice_session import TIMEOUT_SECONDS, EndReason, PlaybackError, PlaybackState, VoiceSession
 
 TEXT_CHANNEL = 100
 OTHER_CHANNEL = 200

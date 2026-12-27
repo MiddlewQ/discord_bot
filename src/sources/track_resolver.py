@@ -10,8 +10,8 @@ from typing import Any
 from yt_dlp import YoutubeDL
 from yt_dlp.utils import DownloadError, ExtractorError
 
-from src.audio.track import Track
-from src.bot.playback import YTDLP_AUDIO_FORMAT
+from src.player.track import Track
+from src.voice.playback import YTDLP_AUDIO_FORMAT
 
 logger = logging.getLogger(__name__)
 

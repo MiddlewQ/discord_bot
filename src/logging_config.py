@@ -39,7 +39,7 @@ LOGGING_CONFIG = {
         "level": "INFO",
     },
     "loggers": {
-        # Every logger in this project is named after its file, like src.audio.voice_session
+        # Every logger in this project is named after its file, like src.player.voice_session
         "src": {"level": "DEBUG"},
     },
 }

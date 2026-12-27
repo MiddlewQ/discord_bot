@@ -4,10 +4,10 @@ from importlib.metadata import version
 import discord
 from discord.ext import commands
 
-import src.utils.message as msg
-from src.audio.playback_health import FAILED_SONGS_LIMIT
-from src.bot.owner_notifier import OwnerNotifier
-from src.utils.version_history import BOT_NAME, is_bot_patch, read_bot_version, record_versions
+import src.messages as msg
+from src.owner_messages.owner_notifier import OwnerNotifier
+from src.player.playback_health import FAILED_SONGS_LIMIT
+from src.version_history import BOT_NAME, is_bot_patch, read_bot_version, record_versions
 
 logger = logging.getLogger(__name__)
 

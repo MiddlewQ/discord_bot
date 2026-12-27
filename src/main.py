@@ -9,12 +9,12 @@ from discord.ext import commands
 
 from dotenv import load_dotenv
 
-from src.bot.owner_notifier import OwnerNotifier
-from src.cogs.audio_cog import AudioCog
-from src.cogs.help_cog import HelpCog
-from src.cogs.owner_cog import OwnerCog
+from src.commands.audio_cog import AudioCog
+from src.commands.help_cog import HelpCog
+from src.owner_messages.owner_cog import OwnerCog
+from src.owner_messages.owner_notifier import OwnerNotifier
 
-from src.utils.logging_config import setup_logging
+from src.logging_config import setup_logging
 
 # Not __name__: this file runs with python -m, which makes its __name__ "__main__"
 logger = logging.getLogger("src.main")

@@ -1,5 +1,5 @@
-from src.audio.track import Track
-from src.audio.track_queue import Placement, QueuedTrack, TrackQueue
+from src.player.track import Track
+from src.player.track_queue import Placement, QueuedTrack, TrackQueue
 
 
 def make_track(title: str, duration: int = 60) -> Track:

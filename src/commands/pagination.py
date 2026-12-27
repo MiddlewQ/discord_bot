@@ -3,7 +3,7 @@ import math
 
 import discord
 
-import src.utils.message as msg
+import src.messages as msg
 
 logger = logging.getLogger(__name__)
 

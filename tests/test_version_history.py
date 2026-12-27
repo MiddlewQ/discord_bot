@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from src.utils.version_history import VersionChange, is_bot_patch, read_bot_version, record_versions
+from src.version_history import VersionChange, is_bot_patch, read_bot_version, record_versions
 
 
 def test_bot_version_comes_from_the_project_file(tmp_path: Path):

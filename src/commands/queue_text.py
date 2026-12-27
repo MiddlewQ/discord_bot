@@ -1,8 +1,8 @@
 from discord.utils import escape_markdown
 
-import src.utils.message as msg
-from src.audio.track_queue import QueuedTrack
-from src.utils.time_conversion import format_track_length
+import src.messages as msg
+from src.commands.time_conversion import format_track_length
+from src.player.track_queue import QueuedTrack
 
 # Long enough for most titles, short enough to stay on one line beside the thumbnail on a computer
 MAX_TITLE_LENGTH = 45

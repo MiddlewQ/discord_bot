@@ -6,21 +6,21 @@ from functools import partial
 import discord
 from discord.ext import commands
 
-import src.utils.message as msg
-from src.audio.playback_health import PlaybackHealth
-from src.audio.track import Track
-from src.audio.track_queue import Placement
-from src.audio.voice_session import EndReason, PlaybackState, VoiceSession
-from src.bot.admission import CommandRequest, Needs, Reject, check
-from src.bot.playback import (
+import src.messages as msg
+from src.commands.admission import CommandRequest, Needs, Reject, check
+from src.commands.pagination import LinePaginationView
+from src.commands.queue_text import format_queue_line
+from src.commands.time_conversion import *
+from src.player.playback_health import PlaybackHealth
+from src.player.track import Track
+from src.player.track_queue import Placement
+from src.player.voice_session import EndReason, PlaybackState, VoiceSession
+from src.sources.track_resolver import LookupFailure, TrackResolver, is_link
+from src.voice.playback import (
     AsyncioTimer,
     DiscordSessionNotifier,
     DiscordVoiceConnection,
 )
-from src.bot.track_resolver import LookupFailure, TrackResolver, is_link
-from src.utils.pagination import LinePaginationView
-from src.utils.queue_text import format_queue_line
-from src.utils.time_conversion import *
 
 logger = logging.getLogger(__name__)
 

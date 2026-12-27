@@ -1,4 +1,4 @@
-from src.audio.playback_health import PlaybackHealth
+from src.player.playback_health import PlaybackHealth
 
 
 class BrokenCounter:

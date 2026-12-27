@@ -5,9 +5,9 @@ from enum import StrEnum, auto
 from functools import partial
 from typing import Any, Protocol
 
-from src.audio.playback_health import PlaybackHealth
-from src.audio.track import Track
-from src.audio.track_queue import TrackQueue
+from src.player.playback_health import PlaybackHealth
+from src.player.track import Track
+from src.player.track_queue import TrackQueue
 
 logger = logging.getLogger(__name__)
 

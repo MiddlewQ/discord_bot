@@ -3,7 +3,7 @@ from typing import Any
 
 import discord
 
-from src.bot.owner_notifier import OwnerNotifier, merge_fields
+from src.owner_messages.owner_notifier import OwnerNotifier, merge_fields
 
 
 class FakeOwner:

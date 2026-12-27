@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from src.audio.track import Track
+from src.player.track import Track
 
 
 @dataclass(frozen=True)

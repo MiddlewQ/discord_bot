@@ -1,6 +1,6 @@
 import asyncio
 
-from src.bot.playback import AsyncioTimer
+from src.voice.playback import AsyncioTimer
 
 
 def test_callback_runs_after_delay():

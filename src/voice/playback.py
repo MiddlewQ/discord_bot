@@ -12,9 +12,9 @@ from typing import Any
 import discord
 from discord.ext import commands
 
-import src.utils.message as msg
-from src.audio.track import Track
-from src.audio.voice_session import EndReason, PlaybackError
+import src.messages as msg
+from src.player.track import Track
+from src.player.voice_session import EndReason, PlaybackError
 
 logger = logging.getLogger(__name__)
 

@@ -3,8 +3,8 @@ import asyncio
 import pytest
 from yt_dlp.utils import DownloadError
 
-from src.audio.track import Track
-from src.bot.track_resolver import LookupFailure, TrackResolver
+from src.player.track import Track
+from src.sources.track_resolver import LookupFailure, TrackResolver
 
 THIRTY_MINUTES = 1800
 

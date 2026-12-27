@@ -1,6 +1,6 @@
-from src.audio.track import Track
-from src.audio.track_queue import QueuedTrack
-from src.utils.queue_text import MAX_TITLE_LENGTH, format_queue_line, shorten_title
+from src.commands.queue_text import MAX_TITLE_LENGTH, format_queue_line, shorten_title
+from src.player.track import Track
+from src.player.track_queue import QueuedTrack
 
 
 def make_queued(title: str, number: int = 7, duration: int = 249) -> QueuedTrack:
