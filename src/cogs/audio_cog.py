@@ -17,7 +17,7 @@ from src.bot.playback import (
     DiscordSessionNotifier,
     DiscordVoiceConnection,
 )
-from src.bot.track_resolver import LookupFailure, TrackResolver
+from src.bot.track_resolver import LookupFailure, TrackResolver, is_link
 from src.utils.pagination import LinePaginationView
 from src.utils.queue_text import format_queue_line
 from src.utils.time_conversion import *
@@ -289,7 +289,8 @@ class AudioCog(commands.Cog):
         if isinstance(result, Track):
             return result
 
-        if result in BOT_LOOKUP_FAILURES:
+        # A failed link is often just a wrong address, so only failed searches count
+        if result in BOT_LOOKUP_FAILURES and not is_link(query):
             self.health.song_failed(query)
 
         reason = LOOKUP_REASONS[result].format(minutes=self.resolver.max_seconds // 60)

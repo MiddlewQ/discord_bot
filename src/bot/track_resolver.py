@@ -40,6 +40,11 @@ class LookupFailure(StrEnum):
     TOO_LONG = auto()
 
 
+def is_link(query: str) -> bool:
+    """Whether the user gave an address instead of words to search for."""
+    return query.startswith("http")
+
+
 def youtube_extract() -> Callable[[str], Any]:
     """yt-dlp's metadata lookup, without downloading; the default for TrackResolver."""
     options: Any = {"format": YTDLP_AUDIO_FORMAT, "noplaylist": True, "quiet": True}
@@ -58,7 +63,7 @@ class TrackResolver:
         self._extract = extract or youtube_extract()
 
     async def resolve(self, query: str) -> Track | LookupFailure:
-        search_query = query if query.startswith("http") else f"ytsearch1:{query}"
+        search_query = query if is_link(query) else f"ytsearch1:{query}"
         loop = asyncio.get_running_loop()
 
         logger.debug("yt-dlp lookup: '%s'", search_query)
