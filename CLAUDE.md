@@ -46,6 +46,9 @@ time.
 
 - **Commit subjects use lowercase prefixes**: `add:`, `update:`, `fix:`, `refactor:`, `chore:`.
   `chore:` commits get a subject only.
+- **The bot's version is in `pyproject.toml`**. Raise the minor number (0.6.0 to 0.7.0) when a roadmap
+  item is finished, which sends the owner a DM, and the patch number (0.6.0 to 0.6.1) for fixes in
+  between, which is only logged. Run `uv lock` afterwards, and commit it as a `chore:` of its own.
 - **User-facing text goes in `src/utils/message.py`**, filled in with `.format()`. Delete constants
   once nothing uses them.
 - **Log lines are written where they are logged**, so the level and the text are seen together.
