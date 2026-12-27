@@ -4,8 +4,8 @@ import discord
 from discord.ext import commands
 
 import src.messages as msg
+from src.player.player_session import EndReason
 from src.player.track import Track
-from src.player.voice_session import EndReason
 
 logger = logging.getLogger(__name__)
 

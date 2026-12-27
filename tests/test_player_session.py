@@ -1,8 +1,8 @@
 import asyncio
 
 from src.player.playback_health import PlaybackHealth
+from src.player.player_session import TIMEOUT_SECONDS, EndReason, PlaybackError, PlaybackState, PlayerSession
 from src.player.track import Track
-from src.player.voice_session import TIMEOUT_SECONDS, EndReason, PlaybackError, PlaybackState, VoiceSession
 
 TEXT_CHANNEL = 100
 OTHER_CHANNEL = 200
@@ -105,7 +105,7 @@ class RecordingNotifier:
 
 def attached_session(*titles: str, humans: int = 1, failing: tuple[str, ...] = ()):
     notifier, timer = RecordingNotifier(), FakeTimer()
-    session = VoiceSession(notifier, timer, PlaybackHealth(on_broken=notifier.playback_broken))
+    session = PlayerSession(notifier, timer, PlaybackHealth(on_broken=notifier.playback_broken))
     connection = FakeConnection(humans=humans, failing=failing)
     session.attach(connection, TEXT_CHANNEL)
     for title in titles:
@@ -116,7 +116,7 @@ def attached_session(*titles: str, humans: int = 1, failing: tuple[str, ...] = (
 # Connecting
 
 def test_new_session_is_disconnected():
-    session = VoiceSession(RecordingNotifier(), FakeTimer(), PlaybackHealth(on_broken=lambda: None))
+    session = PlayerSession(RecordingNotifier(), FakeTimer(), PlaybackHealth(on_broken=lambda: None))
 
     assert session.state == PlaybackState.DISCONNECTED
 

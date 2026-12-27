@@ -9,8 +9,8 @@ import sys
 import time
 
 import src.messages as msg
+from src.player.player_session import PlaybackError
 from src.player.track import Track
-from src.player.voice_session import PlaybackError
 
 logger = logging.getLogger(__name__)
 

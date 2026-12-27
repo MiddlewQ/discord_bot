@@ -1,7 +1,7 @@
 import pytest
 
 from src.commands.admission import CommandRequest, Needs, Reject, check
-from src.player.voice_session import PlaybackState
+from src.player.player_session import PlaybackState
 
 SESSION_TEXT = 10
 OTHER_TEXT = 11

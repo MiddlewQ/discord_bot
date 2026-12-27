@@ -14,9 +14,9 @@ from src.commands.session_notifier import DiscordSessionNotifier
 from src.commands.time_conversion import *
 from src.player.asyncio_timer import AsyncioTimer
 from src.player.playback_health import PlaybackHealth
+from src.player.player_session import EndReason, PlaybackState, PlayerSession
 from src.player.track import Track
 from src.player.track_queue import Placement
-from src.player.voice_session import EndReason, PlaybackState, VoiceSession
 from src.sources.track_resolver import LookupFailure, TrackResolver, is_link
 from src.voice.voice_connection import DiscordVoiceConnection
 
@@ -79,7 +79,7 @@ class AudioCog(commands.Cog):
         
         # dispatch() sends out an event of our own, which OwnerCog listens for as on_playback_broken
         self.health = PlaybackHealth(on_broken=partial(bot.dispatch, "playback_broken"))
-        self.session = VoiceSession(DiscordSessionNotifier(bot), AsyncioTimer(), self.health)
+        self.session = PlayerSession(DiscordSessionNotifier(bot), AsyncioTimer(), self.health)
         self.resolver = TrackResolver(max_seconds=MAX_TRACK_SECONDS)
         # Joining voice takes a moment, and two commands joining at once would share a half-connected client
         self._join_lock = asyncio.Lock()

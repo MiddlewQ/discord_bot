@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from enum import StrEnum, auto
 
-from src.player.voice_session import PlaybackState
+from src.player.player_session import PlaybackState
 
 
 class Needs(StrEnum):

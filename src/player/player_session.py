@@ -77,7 +77,7 @@ class SessionNotifier(Protocol):
     async def session_ended(self, reason: EndReason, text_channel_id: int | None) -> None: ...
 
 
-class VoiceSession:
+class PlayerSession:
     """One voice connection with its track queue, text channel lock and timeouts."""
 
     def __init__(self, notifier: SessionNotifier, timer: Timer, health: PlaybackHealth):

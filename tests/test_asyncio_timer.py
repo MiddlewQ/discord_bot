@@ -60,7 +60,7 @@ def test_start_replaces_running_timeout():
 
 
 def test_callback_can_cancel_its_own_timer():
-    # VoiceSession.end() cancels the timer from inside the timer's callback
+    # PlayerSession.end() cancels the timer from inside the timer's callback
     calls = []
 
     async def scenario():
