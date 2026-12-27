@@ -9,8 +9,8 @@ from discord.ext import commands
 
 from dotenv import load_dotenv
 
-from src.commands.audio_cog import AudioCog
 from src.commands.help_cog import HelpCog
+from src.commands.music_cog import MusicCog
 from src.owner_messages.owner_cog import OwnerCog
 from src.owner_messages.owner_notifier import OwnerNotifier
 
@@ -66,8 +66,8 @@ async def run_bot(prefix, token, owner_messages: bool):
         await bot.add_cog(HelpCog(bot))
         logger.info("HelpCog added to the bot")
 
-        await bot.add_cog(AudioCog(bot))
-        logger.info("AudioCog added to the bot")
+        await bot.add_cog(MusicCog(bot))
+        logger.info("MusicCog added to the bot")
 
         await bot.add_cog(OwnerCog(OwnerNotifier(bot, enabled=owner_messages)))
         logger.info("OwnerCog added to the bot, messages to the owner: %s", "on" if owner_messages else "off")

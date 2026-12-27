@@ -66,7 +66,7 @@ class OwnerCog(commands.Cog):
             color=COLOR_LOST,
         ))
 
-    # Our own event, sent by AudioCog when several different songs in a row have failed
+    # Our own event, sent by MusicCog when several different songs in a row have failed
     @commands.Cog.listener()
     async def on_playback_broken(self) -> None:
         await self._notifier.send(discord.Embed(

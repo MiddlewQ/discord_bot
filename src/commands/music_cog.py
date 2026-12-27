@@ -71,7 +71,7 @@ class Admitted:
         return self._user_channel
 
 
-class AudioCog(commands.Cog):
+class MusicCog(commands.Cog):
 
     # 1. Setup & configuration
     def __init__(self, bot: commands.Bot):
@@ -84,7 +84,7 @@ class AudioCog(commands.Cog):
         # Joining voice takes a moment, and two commands joining at once would share a half-connected client
         self._join_lock = asyncio.Lock()
 
-        logger.info("AudioCog initialized")
+        logger.info("MusicCog initialized")
 
     async def cog_check(self, ctx: commands.Context) -> bool:
         return ctx.guild is not None
