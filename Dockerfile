@@ -18,6 +18,8 @@ RUN curl -fsSL https://deno.land/install.sh | sh
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
+# The bot reads its own version from this file
+COPY pyproject.toml ./
 COPY src ./src
 RUN mkdir -p /usr/src/app/logs
 

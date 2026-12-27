@@ -7,7 +7,7 @@ from discord.ext import commands
 import src.utils.message as msg
 from src.audio.playback_health import FAILED_SONGS_LIMIT
 from src.bot.owner_notifier import OwnerNotifier
-from src.utils.version_history import record_versions
+from src.utils.version_history import BOT_NAME, is_bot_patch, read_bot_version, record_versions
 
 logger = logging.getLogger(__name__)
 
@@ -21,14 +21,19 @@ class OwnerCog(commands.Cog):
     # Also runs after reconnects, but then the versions are already saved and nothing is sent
     @commands.Cog.listener()
     async def on_ready(self) -> None:
-        changes = record_versions({"yt-dlp": version("yt-dlp")})
+        changes = record_versions({BOT_NAME: read_bot_version(), "yt-dlp": version("yt-dlp")})
         if not changes:
             return
 
         logger.info("Upgraded: %s", ", ".join(f"{change.name} {change.old} -> {change.new}" for change in changes))
 
+        # Small fixes to the bot are only logged
+        news = [change for change in changes if not is_bot_patch(change)]
+        if not news:
+            return
+
         card = discord.Embed(title=msg.OWNER_UPGRADED, color=discord.Color.blue(), timestamp=discord.utils.utcnow())
-        for change in changes:
+        for change in news:
             card.add_field(
                 name=change.name,
                 value=msg.OWNER_VERSION_CHANGE.format(old=change.old, new=change.new),
