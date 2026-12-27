@@ -1,3 +1,6 @@
 discord.py[voice]
+# Encrypts voice for discord.py. With 0.2, discord.py 2.7.1 connects but nobody hears anything.
+# Remove once discord.py supports it: https://github.com/Rapptz/discord.py/pull/10548
+davey<0.2
 yt-dlp[default]
 python-dotenv

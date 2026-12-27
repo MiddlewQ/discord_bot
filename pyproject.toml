@@ -4,6 +4,7 @@ version = "0.6.0"
 requires-python = ">=3.12"
 dependencies = [
     "discord.py[voice]",
+    "davey<0.2",  # 0.2 makes the bot silent, see requirements.txt
     "python-dotenv",
     "yt-dlp[default]",
 ]
