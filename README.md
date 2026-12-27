@@ -149,8 +149,8 @@ Run the tests:
 uv run pytest
 ```
 
-`src/audio/` holds the logic without Discord and must not import `discord`; that's what lets
-`tests/` run without a bot.
+`src/player/` holds the logic without Discord and must not import `discord` or `yt_dlp`; that's what
+lets `tests/` run without a bot.
 
 Docker is still recommended for deployment, since it avoids most dependency and environment issues.
 
