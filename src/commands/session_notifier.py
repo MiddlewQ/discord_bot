@@ -1,0 +1,47 @@
+import logging
+
+import discord
+from discord.ext import commands
+
+import src.messages as msg
+from src.player.track import Track
+from src.player.voice_session import EndReason
+
+logger = logging.getLogger(__name__)
+
+END_MESSAGES = {
+    EndReason.NO_HUMANS: msg.TIMEOUT_NO_HUMANS,
+    EndReason.IDLE: msg.TIMEOUT_IDLE,
+    EndReason.PAUSED: msg.TIMEOUT_PAUSED,
+    EndReason.STOPPED: msg.STOP_BY_USER,
+    EndReason.DISCONNECTED: msg.DISCONNECTED_FROM_VOICE,
+    EndReason.SHUTDOWN: msg.SHUTTING_DOWN,
+}
+
+
+class DiscordSessionNotifier:
+    """SessionNotifier that posts session messages to the session text channel."""
+
+    def __init__(self, bot: commands.Bot):
+        self._bot = bot
+
+    async def track_failed(self, track: Track, reason: str | None, text_channel_id: int | None) -> None:
+        await self._send(text_channel_id, msg.FAIL_PLAYBACK.format(
+            title=discord.utils.escape_markdown(track.title),
+            reason=reason or msg.PLAYBACK_FAIL_UNKNOWN,
+        ))
+
+    async def session_ended(self, reason: EndReason, text_channel_id: int | None) -> None:
+        await self._send(text_channel_id, END_MESSAGES[reason])
+
+    async def _send(self, text_channel_id: int | None, message: str) -> None:
+        if text_channel_id is None:
+            return
+
+        channel = self._bot.get_channel(text_channel_id)
+
+        if not isinstance(channel, discord.abc.Messageable):
+            logger.warning("Session text channel %s not found, message not sent: %s", text_channel_id, message)
+            return
+
+        await channel.send(embed=discord.Embed(description=message))

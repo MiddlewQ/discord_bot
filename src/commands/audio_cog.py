@@ -10,17 +10,15 @@ import src.messages as msg
 from src.commands.admission import CommandRequest, Needs, Reject, check
 from src.commands.pagination import LinePaginationView
 from src.commands.queue_text import format_queue_line
+from src.commands.session_notifier import DiscordSessionNotifier
 from src.commands.time_conversion import *
+from src.player.asyncio_timer import AsyncioTimer
 from src.player.playback_health import PlaybackHealth
 from src.player.track import Track
 from src.player.track_queue import Placement
 from src.player.voice_session import EndReason, PlaybackState, VoiceSession
 from src.sources.track_resolver import LookupFailure, TrackResolver, is_link
-from src.voice.playback import (
-    AsyncioTimer,
-    DiscordSessionNotifier,
-    DiscordVoiceConnection,
-)
+from src.voice.playback import DiscordVoiceConnection
 
 logger = logging.getLogger(__name__)
 

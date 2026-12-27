@@ -7,7 +7,8 @@ import tempfile
 import pytest
 
 from src.player.track import Track
-from src.voice.playback import DiscordVoiceConnection, describe_stream_error, start_stream_process, stop_stream_process
+from src.sources.audio_stream import describe_stream_error, start_stream_process, stop_stream_process
+from src.voice.playback import DiscordVoiceConnection
 import src.messages as msg
 
 TRACK = Track(title="Song", webpage_url="https://youtu.be/x", duration=60)
