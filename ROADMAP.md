@@ -49,16 +49,36 @@ only logged. `OWNER_MESSAGES=off` turns the DMs off.
 
 ## 5. Clearer folders
 
-`src/bot/` mixes Discord code with YouTube code, so the folder names don't show what is where. Only
-moves code, no change in behaviour.
+Someone who opens the project should see from the folder names what the bot does. `cogs`, `bot`,
+`audio` and `utils` don't show that. The new folders are named after their job:
 
-- New folder `src/sources/`: where songs come from. It is the only place that knows yt-dlp.
-- `track_resolver.py` moves there as it is.
-- The yt-dlp half of `playback.py` becomes `sources/stream.py`: the command, the audio format, starting
-  and stopping the process, and explaining its errors. FFmpeg and voice stay in `playback.py`.
-- `src/audio/` stays: what plays next and when the bot leaves, without knowing Discord or yt-dlp.
-- Two commits: move `track_resolver.py`, then split `playback.py`. Update the test imports and the
-  layout in `CLAUDE.md` in the same commits.
+- `commands/`: what users type, who may do it, and the replies.
+- `sources/`: finds a song and fetches its audio. The only place that runs yt-dlp.
+- `player/`: the queue, what plays next and when the bot leaves. Now `audio/`.
+- `voice/`: gets the sound into the Discord call, through FFmpeg.
+- `owner_messages/`: DMs to the owner. It only tells; noticing that something happened is done elsewhere.
+- No `utils/`: a helper sits next to the code that uses it, or directly in `src/` if several folders do,
+  like `message.py`, which becomes `messages.py`: it holds many texts, not one Discord message.
+
+This is the goal, not a list of steps. If a file turns out to fit better elsewhere, move it there.
+
+What must stay true:
+
+- No change in behaviour. The tests only get new imports. If a test needs more than that, something
+  other than the layout changed.
+- `player/` imports neither discord nor yt-dlp.
+- Moving a file and splitting a file are separate commits, so git can still follow the history.
+- Problems found on the way go to Smaller items instead of being fixed in a move.
+
+One thing has to change for this, in a commit of its own: `OwnerCog` checks for new versions itself.
+Move that check out, and let it announce an upgrade with an event, like `playback_broken` does.
+`version_history.py` then sits directly in `src/`.
+
+Open question: `playback.py` has to be split between `sources/` and `voice/`, but its `play()` starts
+yt-dlp, feeds it to FFmpeg, and reads the errors of both when a track ends. Where should the line go?
+
+When done: update the folder names in `CLAUDE.md`, `README.md` and the later items here, build the
+Docker image, and try `!play`, `!skip` and `!stop` in Discord.
 
 ## 6. Permissions
 
