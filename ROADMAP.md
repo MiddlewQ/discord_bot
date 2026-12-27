@@ -9,7 +9,7 @@ what is still useful to know.
 
 ## Now
 
-Item 4, Keep the owner informed, not started.
+Item 5, Clearer folders, not started.
 
 ## 1. Stable track numbers (done)
 
@@ -35,21 +35,30 @@ Log texts are short and written where they are logged; `CLAUDE.md` says when to 
   searches and streams took to start. `LOG_LEVEL=INFO` in `.env` turns it off.
 - Each file keeps its own `logging.getLogger(__name__)`, so every line shows where it came from.
 
-## 4. Keep the owner informed
+## 4. Keep the owner informed (done)
 
-The owner only notices problems by reading the logs or being in the call. Send a Discord DM for the
-few things worth knowing, and keep everything else in the log.
+The bot now sends its owner a Discord DM when something important happens, so problems are noticed
+without reading the log. The colour shows how much it matters:
 
-- "Cannot play songs": sent once after 3 different songs in a row fail, then not again until a song
-  has played.
-- Upgrades of the bot or yt-dlp: old and new version, only when a version changed. The last versions
-  must be saved where they survive a rebuild, and the bot's version must get into the Docker image.
-- The bot was added to or removed from a server.
-- No messages for restarts, single errors or a missing Deno.
-- Ask Discord who owns the bot (`application_info()`), never hard-code a user ID. Otherwise, if
-  someone else runs this code, their bot would send its messages to you instead of to them.
+- Red: the bot cannot play songs.
+- Blue: the bot or yt-dlp was upgraded.
+- Green and grey: the bot was added to or removed from a server.
 
-## 5. Permissions
+DMs are kept rare so they are worth reading. One bad song, a wrong link, a restart or a small fix is
+only logged. `OWNER_MESSAGES=off` turns the DMs off.
+
+## 5. Clearer folders
+
+`src/bot/` mixes Discord code with YouTube code, so the folder names don't show what is where. Only
+moves code, no change in behaviour.
+
+- New folder `src/sources/`: where songs come from. It is the only place that knows yt-dlp.
+- `track_resolver.py` moves there as it is.
+- The yt-dlp half of `playback.py` becomes `sources/stream.py`: the command, the audio format, starting
+  and stopping the process, and explaining its errors. FFmpeg and voice stay in `playback.py`.
+- `src/audio/` stays: what plays next and when the bot leaves, without knowing Discord or yt-dlp.
+
+## 6. Permissions
 
 Other bots overdo this, for example by requiring votes to skip. All existing text and voice channel
 rules still apply, except where noted.
@@ -63,8 +72,11 @@ rules still apply, except where noted.
 Tracks need to remember who added them. The rules go in `check()` in `src/bot/admission.py`, which
 already receives `author_id`.
 
-## 6. Playlists
+## 7. Playlists
 
+- First step: move the steps for adding songs (search, join, queue, start) out of `AudioCog` into a
+  `SongAdder` in `src/audio/`. Playlists need the same steps, and there they can be tested, for example
+  with a `!stop` during a search. Simple commands like `!pause` stay as they are.
 - A separate command queues a YouTube playlist.
 - A normal link in `!play` keeps adding only that one video.
 
@@ -74,14 +86,14 @@ Open questions:
 - Test how `!play` handles a pure playlist link; so far only the no-playlist options have been
   confirmed, not real behaviour.
 
-## 7. Auto-pause
+## 8. Auto-pause
 
 Pause when the last person leaves, resume when someone joins.
 
 Open question: how does this combine with the no-humans timeout? For example, pause first and leave
 later.
 
-## 8. Several servers at once
+## 9. Several servers at once
 
 The bot has one `VoiceSession`, so it can only be active in one server.
 
@@ -91,7 +103,7 @@ The bot has one `VoiceSession`, so it can only be active in one server.
 
 Open question: should logs (not stats) be kept per server?
 
-## 9. Stats that survive restarts
+## 10. Stats that survive restarts
 
 Fun numbers on what gets played, kept across restarts.
 
@@ -108,7 +120,7 @@ Genre and "non-songs" need outside metadata or some analysis, so they can come l
 
 Open question: should old Discord history be imported once, so the stats don't start from zero?
 
-## 10. Prefetch and cache
+## 11. Prefetch and cache
 
 Goal: both speed and reliability, including on the Pi's bad internet. Downloading before playing
 alone would trade speed for reliability.
@@ -130,17 +142,27 @@ Requirements:
 6. Document it clearly in the README, since it can affect users a lot.
 7. Warn when space runs low, through the owner messages in item 4.
 
-## 11. Other providers
+## 12. Other providers
 
 YouTube has almost everything, but not quite.
 
-- yt-dlp also supports SoundCloud (`scsearch1:`) and Bandcamp, so a fallback can go in the Track
-  resolver.
+- SoundCloud gets its own command, `!soundcloud` (`!sc`), which searches with yt-dlp's `scsearch1:`.
+  No automatic fallback from YouTube, because users could get a cover without noticing.
+- Links to other sites may already work in `!play`, since every link goes straight to yt-dlp. Test it.
+- Bandcamp: check whether yt-dlp can search it, or only play links.
 - Keep YouTube first. Jockie, a bot without YouTube, almost always played covers.
 - Spotify audio can't be streamed. Bots that "play Spotify" search YouTube for the title, which is
   where the covers come from.
 
-## 12. README
+## 13. Tell the owner about new versions
+
+People who run the bot don't always follow the project, and could miss a security fix.
+
+- Check GitHub now and then, and send a DM when a newer version is available, patch versions included.
+- Only tell, never update by itself: a mistake in a new version would otherwise reach every bot.
+- Needs versions to be published on GitHub, for example as releases.
+
+## 14. README
 
 List all features and settings. Also fix "both is available" in Notes.
 
@@ -152,8 +174,8 @@ List all features and settings. Also fix "both is available" in Notes.
 - Restart once a day while idle, because yt-dlp is only updated when the container starts.
 - Start the bot even if the yt-dlp update fails. The Docker CMD joins the two with `&&`, so without
   internet or with PyPI down the bot never starts.
-- Recognise private videos. They count as an unknown yt-dlp error, so users get a vague reason and
-  the log shows a WARNING instead of INFO.
+- A wrong link gets the reply "YouTube could not be read right now", even if it has nothing to do with
+  YouTube. Say "This link could not be opened" instead.
 - Send yt-dlp's own warnings to `logs/bot.log`. Now they are only printed in the terminal, so a
   missing Deno shows up in the log as a 403 and nothing else. A missing Deno should be an ERROR.
 - Pressing Ctrl+C twice made shutdown take 30 seconds and log a "Session is closed" traceback. A
