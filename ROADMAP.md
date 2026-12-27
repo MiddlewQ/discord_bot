@@ -57,6 +57,8 @@ moves code, no change in behaviour.
 - The yt-dlp half of `playback.py` becomes `sources/stream.py`: the command, the audio format, starting
   and stopping the process, and explaining its errors. FFmpeg and voice stay in `playback.py`.
 - `src/audio/` stays: what plays next and when the bot leaves, without knowing Discord or yt-dlp.
+- Two commits: move `track_resolver.py`, then split `playback.py`. Update the test imports and the
+  layout in `CLAUDE.md` in the same commits.
 
 ## 6. Permissions
 
@@ -77,6 +79,8 @@ already receives `author_id`.
 - First step: move the steps for adding songs (search, join, queue, start) out of `AudioCog` into a
   `SongAdder` in `src/audio/`. Playlists need the same steps, and there they can be tested, for example
   with a `!stop` during a search. Simple commands like `!pause` stay as they are.
+- `LookupFailure` has to move to `src/audio/` with it, because `src/audio/` must not import the yt-dlp
+  code it sits next to now.
 - A separate command queues a YouTube playlist.
 - A normal link in `!play` keeps adding only that one video.
 
