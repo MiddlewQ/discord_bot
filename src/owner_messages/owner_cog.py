@@ -1,5 +1,4 @@
 import logging
-from importlib.metadata import version
 
 import discord
 from discord.ext import commands
@@ -7,7 +6,7 @@ from discord.ext import commands
 import src.messages as msg
 from src.owner_messages.owner_notifier import OwnerNotifier
 from src.player.playback_health import FAILED_SONGS_LIMIT
-from src.version_history import BOT_NAME, is_bot_patch, read_bot_version, record_versions
+from src.version_history import VersionChange, is_bot_patch
 
 logger = logging.getLogger(__name__)
 
@@ -24,15 +23,9 @@ class OwnerCog(commands.Cog):
     def __init__(self, notifier: OwnerNotifier):
         self._notifier = notifier
 
-    # Also runs after reconnects, but then the versions are already saved and nothing is sent
+    # Our own event, sent by main.py when the bot or yt-dlp has a new version since the last start
     @commands.Cog.listener()
-    async def on_ready(self) -> None:
-        changes = record_versions({BOT_NAME: read_bot_version(), "yt-dlp": version("yt-dlp")})
-        if not changes:
-            return
-
-        logger.info("Upgraded: %s", ", ".join(f"{change.name} {change.old} -> {change.new}" for change in changes))
-
+    async def on_upgraded(self, changes: list[VersionChange]) -> None:
         # Small fixes to the bot are only logged
         news = [change for change in changes if not is_bot_patch(change)]
         if not news:

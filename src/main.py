@@ -3,6 +3,7 @@ import logging
 import os
 import signal
 import sys
+from importlib.metadata import version
 
 import discord
 from discord.ext import commands
@@ -15,6 +16,7 @@ from src.owner_messages.owner_cog import OwnerCog
 from src.owner_messages.owner_notifier import OwnerNotifier
 
 from src.logging_config import setup_logging
+from src.version_history import BOT_NAME, read_bot_version, record_versions
 
 # Not __name__: this file runs with python -m, which makes its __name__ "__main__"
 logger = logging.getLogger("src.main")
@@ -48,6 +50,17 @@ async def run_bot(prefix, token, owner_messages: bool):
     @bot.before_invoke
     async def log_command(ctx: commands.Context) -> None:
         logger.info("%s typed !%s in '%s'", ctx.author.name, ctx.command, ctx.channel)
+
+    # Also runs after reconnects, but then the versions are already saved and nothing is announced
+    @bot.listen("on_ready")
+    async def announce_upgrades() -> None:
+        changes = record_versions({BOT_NAME: read_bot_version(), "yt-dlp": version("yt-dlp")})
+        if not changes:
+            return
+
+        logger.info("Upgraded: %s", ", ".join(f"{change.name} {change.old} -> {change.new}" for change in changes))
+        # dispatch() sends out an event of our own, which OwnerCog listens for as on_upgraded
+        bot.dispatch("upgraded", changes)
 
     # Ctrl+C and Docker's stop signal both close the bot cleanly: leave voice, then disconnect
     loop = asyncio.get_running_loop()
