@@ -21,10 +21,14 @@ def merge_fields(old: discord.Embed, new: discord.Embed) -> discord.Embed:
 class OwnerNotifier:
     """Sends direct messages to the bot's owner: the Discord account the bot is registered to."""
 
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, enabled: bool):
         self._bot = bot
+        self._enabled = enabled  # False when OWNER_MESSAGES=off in .env
 
     async def send(self, card: discord.Embed) -> None:
+        if not self._enabled:
+            return
+
         try:
             owner = await self._find_owner()
             await owner.send(embed=card)
@@ -37,6 +41,9 @@ class OwnerNotifier:
 
         Discord doesn't notify about edits, so repeated news of the same kind stays quiet.
         """
+        if not self._enabled:
+            return
+
         try:
             owner = await self._find_owner()
             last_card_message = await self._newest_message_with_title(owner, card.title)

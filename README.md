@@ -67,6 +67,7 @@ Optional settings:
 | Setting | Default | Description |
 | --- | --- | --- |
 | `LOG_LEVEL` | `DEBUG` | What is written to `logs/bot.log`. Set it to `INFO` to leave out the debug lines. The console always shows `INFO` and up. |
+| `OWNER_MESSAGES` | `on` | Direct messages from the bot to the Discord account that owns it: upgrades, being added to or removed from a server, and when songs cannot be played. Set it to `off` to turn them off. The log still has everything. |
 
 After changing `.env`, run `docker compose up -d` to apply it.
 

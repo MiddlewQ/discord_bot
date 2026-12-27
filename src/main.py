@@ -20,7 +20,7 @@ from src.utils.logging_config import setup_logging
 logger = logging.getLogger("src.main")
 
 
-async def run_bot(prefix, token):
+async def run_bot(prefix, token, owner_messages: bool):
     intents = discord.Intents.default()
     intents.message_content = True
 
@@ -69,8 +69,8 @@ async def run_bot(prefix, token):
         await bot.add_cog(AudioCog(bot))
         logger.info("AudioCog added to the bot")
 
-        await bot.add_cog(OwnerCog(OwnerNotifier(bot)))
-        logger.info("OwnerCog added to the bot")
+        await bot.add_cog(OwnerCog(OwnerNotifier(bot, enabled=owner_messages)))
+        logger.info("OwnerCog added to the bot, messages to the owner: %s", "on" if owner_messages else "off")
         
         await bot.start(token)
 
@@ -88,6 +88,7 @@ async def main():
 
     token = os.getenv("DISCORD_TOKEN")
     prefix = os.getenv("COMMAND_PREFIX")
+    owner_messages = (os.getenv("OWNER_MESSAGES") or "on").strip().lower() != "off"
     
     if prefix is None:
         print("No prefix found in environment file.", file=sys.stderr)
@@ -97,7 +98,7 @@ async def main():
         print("No discord bot token provided.", file=sys.stderr)
         sys.exit(1)
 
-    await run_bot(prefix, token)
+    await run_bot(prefix, token, owner_messages)
     logger.info("Bot shut down")
 
 if __name__ == "__main__":
