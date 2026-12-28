@@ -9,7 +9,7 @@ what is still useful to know.
 
 ## Now
 
-Item 6, Permissions, not started.
+Item 6, Show what is playing, not started.
 
 ## 1. Stable track numbers (done)
 
@@ -55,12 +55,35 @@ The folders are now named after what the bot does: `commands/`, `sources/`, `pla
 - There is no `utils/`: a helper sits next to the code that uses it, or directly in `src/` if several
   folders do.
 - `sources/audio_stream.py` hands `voice/` the running yt-dlp process. A class around it can wait until
-  item 11.
-- `DiscordSessionNotifier` is in `commands/` for now, and moves on in item 7.
+  item 12.
+- `DiscordSessionNotifier` is in `commands/` for now, and moves on in item 8.
 - `main.py` checks for new versions and announces an upgrade with an event, so `owner_messages/` only
   tells.
 
-## 6. Permissions
+## 6. Show what is playing
+
+Requested by a user: having to type `!playing` is annoying. A song that waited in the queue starts
+without any message, so there is no other way to see what it is.
+
+- When a song starts, the bot posts a small "Now playing" message, and deletes it when the next song
+  starts. There is never more than one.
+- It is also deleted when the queue runs out and when the bot leaves.
+- It doesn't have to stay at the bottom of the chat; other messages may end up below it.
+- Smaller than the cards today, but still easy to see: one line with the title as a link and who added
+  it, like "Dua Lipa - Houdini · added by viktor". The name is plain text, so nobody is pinged.
+- The artist is not shown separately. It is usually in the title, and yt-dlp only knows it for some
+  videos.
+- It replaces the "Now playing" card from `!play`, so a song isn't shown twice.
+- Sent without a notification, since a new one comes with every song.
+- `!playing` stays, for when the message has scrolled away.
+
+Tracks need to remember who added them. `PlayerSession` tells its `SessionNotifier` that a
+song started or ended, and the notifier posts and deletes the message.
+
+Open question: a crash or power cut can leave an old message behind. Delete it at the next start, or
+accept it?
+
+## 7. Permissions
 
 Other bots overdo this, for example by requiring votes to skip. All existing text and voice channel
 rules still apply, except where noted.
@@ -71,10 +94,10 @@ rules still apply, except where noted.
 - With nobody in the voice channel, `!stop` is always accepted, from any voice or text channel, and
   replies in the channel it was typed in.
 
-Tracks need to remember who added them. The rules go in `check()` in `src/commands/admission.py`, which
-already receives `author_id`.
+Tracks remember who added them since item 6. The rules go in `check()` in
+`src/commands/admission.py`, which already receives `author_id`.
 
-## 7. Playlists
+## 8. Playlists
 
 - First step: move the steps for adding songs (search, join, queue, start) out of `MusicCog` into a
   `SongAdder` in `src/player/`. Playlists need the same steps, and there they can be tested, for example
@@ -97,14 +120,14 @@ Open questions:
 - Test how `!play` handles a pure playlist link; so far only the no-playlist options have been
   confirmed, not real behaviour.
 
-## 8. Auto-pause
+## 9. Auto-pause
 
 Pause when the last person leaves, resume when someone joins.
 
 Open question: how does this combine with the no-humans timeout? For example, pause first and leave
 later.
 
-## 9. Several servers at once
+## 10. Several servers at once
 
 The bot has one `PlayerSession`, so it can only be active in one server.
 
@@ -114,7 +137,7 @@ The bot has one `PlayerSession`, so it can only be active in one server.
 
 Open question: should logs (not stats) be kept per server?
 
-## 10. Stats that survive restarts
+## 11. Stats that survive restarts
 
 Fun numbers on what gets played, kept across restarts.
 
@@ -131,7 +154,7 @@ Genre and "non-songs" need outside metadata or some analysis, so they can come l
 
 Open question: should old Discord history be imported once, so the stats don't start from zero?
 
-## 11. Prefetch and cache
+## 12. Prefetch and cache
 
 Goal: both speed and reliability, including on the Pi's bad internet. Downloading before playing
 alone would trade speed for reliability.
@@ -156,7 +179,7 @@ Requirements:
 6. Document it clearly in the README, since it can affect users a lot.
 7. Warn when space runs low, through the owner messages in item 4.
 
-## 12. Other providers
+## 13. Other providers
 
 YouTube has almost everything, but not quite.
 
@@ -168,7 +191,7 @@ YouTube has almost everything, but not quite.
 - Spotify audio can't be streamed. Bots that "play Spotify" search YouTube for the title, which is
   where the covers come from.
 
-## 13. Tell the owner about new versions
+## 14. Tell the owner about new versions
 
 People who run the bot don't always follow the project, and could miss a security fix.
 
@@ -176,7 +199,7 @@ People who run the bot don't always follow the project, and could miss a securit
 - Only tell, never update by itself: a mistake in a new version would otherwise reach every bot.
 - Needs versions to be published on GitHub, for example as releases.
 
-## 14. README
+## 15. README
 
 List all features and settings. Also fix "both is available" in Notes.
 
