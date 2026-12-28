@@ -9,7 +9,7 @@ what is still useful to know.
 
 ## Now
 
-Item 5, Clearer folders, not started.
+Item 6, Permissions, not started.
 
 ## 1. Stable track numbers (done)
 
@@ -47,42 +47,18 @@ without reading the log. The colour shows how much it matters:
 DMs are kept rare so they are worth reading. One bad song, a wrong link, a restart or a small fix is
 only logged. `OWNER_MESSAGES=off` turns the DMs off.
 
-## 5. Clearer folders
+## 5. Clearer folders (done)
 
-Someone who opens the project should see from the folder names what the bot does. `cogs`, `bot`,
-`audio` and `utils` don't show that. The new folders are named after their job:
+The folders are now named after what the bot does: `commands/`, `sources/`, `player/`, `voice/` and
+`owner_messages/`. `CLAUDE.md` says what belongs in each.
 
-- `commands/`: what users type, who may do it, and which reply they get.
-- `sources/`: finds a song and fetches its audio. The only place that runs yt-dlp.
-- `player/`: the queue, what plays next and when the bot leaves. Now `audio/`.
-- `voice/`: gets the sound into the Discord call, through FFmpeg.
-- `owner_messages/`: DMs to the owner. It only tells; noticing that something happened is done elsewhere.
-- No `utils/`: a helper sits next to the code that uses it, or directly in `src/` if several folders do,
-  like `message.py`, which becomes `messages.py`: it holds many texts, not one Discord message.
-
-This is the goal, not a list of steps. If a file turns out to fit better elsewhere, move it there.
-
-What must stay true:
-
-- No change in behaviour. The tests only get new imports. If a test needs more than that, something
-  other than the layout changed.
-- `player/` imports neither discord nor yt-dlp.
-- Moving a file and splitting a file are separate commits, so git can still follow the history.
-- Problems found on the way go to Smaller items instead of being fixed in a move.
-
-One thing has to change for this, in a commit of its own: `OwnerCog` checks for new versions itself.
-Move that check out, and let it announce an upgrade with an event, like `playback_broken` does.
-`version_history.py` then sits directly in `src/`.
-
-`playback.py` is split like this:
-
-- `sources/audio_stream.py` starts yt-dlp, stops it and explains its errors. It hands `voice/` the
-  running process; a class around it can wait until item 11.
-- `voice/` feeds that process to FFmpeg, plays it in Discord and explains FFmpeg's errors.
-- `DiscordSessionNotifier` goes in `commands/` for now, and moves on in item 7.
-
-When done: update the folder names in `CLAUDE.md`, `README.md` and the later items here, build the
-Docker image, and try `!play`, `!skip` and `!stop` in Discord.
+- There is no `utils/`: a helper sits next to the code that uses it, or directly in `src/` if several
+  folders do.
+- `sources/audio_stream.py` hands `voice/` the running yt-dlp process. A class around it can wait until
+  item 11.
+- `DiscordSessionNotifier` is in `commands/` for now, and moves on in item 7.
+- `main.py` checks for new versions and announces an upgrade with an event, so `owner_messages/` only
+  tells.
 
 ## 6. Permissions
 
@@ -95,18 +71,19 @@ rules still apply, except where noted.
 - With nobody in the voice channel, `!stop` is always accepted, from any voice or text channel, and
   replies in the channel it was typed in.
 
-Tracks need to remember who added them. The rules go in `check()` in `src/bot/admission.py`, which
+Tracks need to remember who added them. The rules go in `check()` in `src/commands/admission.py`, which
 already receives `author_id`.
 
 ## 7. Playlists
 
-- First step: move the steps for adding songs (search, join, queue, start) out of `AudioCog` into a
-  `SongAdder` in `src/audio/`. Playlists need the same steps, and there they can be tested, for example
+- First step: move the steps for adding songs (search, join, queue, start) out of `MusicCog` into a
+  `SongAdder` in `src/player/`. Playlists need the same steps, and there they can be tested, for example
   with a `!stop` during a search. Simple commands like `!pause` stay as they are.
-- `LookupFailure` has to move to `src/audio/` with it, because `src/audio/` must not import the yt-dlp
+- `LookupFailure` has to move to `src/player/` with it, because `src/player/` must not import the yt-dlp
   code it sits next to now.
+- Joining the voice channel (`ensure_voice_client()` in `MusicCog`) moves to `src/voice/`.
 - Then a new folder, `channel_messages/`, for how the bot's messages in the text channel look. It gets
-  the cards (now in `AudioCog`), `queue_text.py`, `pagination.py` and `DiscordSessionNotifier`.
+  the cards (now in `MusicCog`), `queue_text.py`, `pagination.py` and `DiscordSessionNotifier`.
   - Commands decide which message to send, and this folder builds and sends it. Short replies like
     "Paused." go through a small `reply()` helper there. The wording stays in `messages.py`.
   - Cards are given finished facts, like the wait in seconds, and don't read the session themselves.
@@ -129,7 +106,7 @@ later.
 
 ## 9. Several servers at once
 
-The bot has one `VoiceSession`, so it can only be active in one server.
+The bot has one `PlayerSession`, so it can only be active in one server.
 
 - One session per server. One bot process can serve many servers, so spawning separate bots isn't
   needed.
@@ -207,10 +184,13 @@ List all features and settings. Also fix "both is available" in Notes.
 
 - Bug: when everyone leaves, the 2-minute timeout starts, but the next track starting cancels it, so
   the bot keeps playing to an empty channel. The cause is `_start_first_playable` in
-  `voice_session.py`, which cancels the timeout without checking whether anyone is there.
+  `player_session.py`, which cancels the timeout without checking whether anyone is there.
 - Make playback failures an enum in `player/`, like `LookupFailure`, and turn them into text where they
   are shown. Then `sources/` and `voice/` don't need `messages.py`.
 - Restart once a day while idle, because yt-dlp is only updated when the container starts.
+- Install from `uv.lock` in Docker too, and drop `requirements.txt`. A build now gets the newest
+  libraries, so one that was never tested can break the bot, like `davey` 0.2 did. yt-dlp should still
+  update on every start.
 - Start the bot even if the yt-dlp update fails. The Docker CMD joins the two with `&&`, so without
   internet or with PyPI down the bot never starts.
 - A wrong link gets the reply "YouTube could not be read right now", even if it has nothing to do with
