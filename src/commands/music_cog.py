@@ -16,7 +16,7 @@ from src.player.asyncio_timer import AsyncioTimer
 from src.player.playback_health import PlaybackHealth
 from src.player.player_session import EndReason, PlaybackState, PlayerSession
 from src.player.track import Track
-from src.player.track_queue import Placement
+from src.player.track_queue import Placement, Requester
 from src.sources.track_resolver import LookupFailure, TrackResolver, is_link
 from src.voice.voice_connection import DiscordVoiceConnection
 
@@ -245,7 +245,7 @@ class MusicCog(commands.Cog):
 
             # Nothing waits between reading the state and start() marking the session STARTING,
             # so no other command can slip in here
-            placement = self.queue_track(track)
+            placement = self.queue_track(track, ctx.author)
             if self.session.state == PlaybackState.IDLE:
                 await self.session.start(ctx.channel.id)
 
@@ -298,8 +298,8 @@ class MusicCog(commands.Cog):
         )))
         return None
 
-    def queue_track(self, track: Track) -> Placement:
-        placement = self.session.queue.enqueue(track)
+    def queue_track(self, track: Track, author: discord.Member) -> Placement:
+        placement = self.session.queue.enqueue(track, Requester(author.id, author.display_name))
         logger.info("Queued '%s' %s", track.title, track.webpage_url)
         return placement
 

@@ -3,9 +3,11 @@ import asyncio
 from src.player.playback_health import PlaybackHealth
 from src.player.player_session import TIMEOUT_SECONDS, EndReason, PlaybackError, PlaybackState, PlayerSession
 from src.player.track import Track
+from src.player.track_queue import Requester
 
 TEXT_CHANNEL = 100
 OTHER_CHANNEL = 200
+VIKTOR = Requester(user_id=1, name="viktor")
 
 
 def make_track(title: str) -> Track:
@@ -109,7 +111,7 @@ def attached_session(*titles: str, humans: int = 1, failing: tuple[str, ...] = (
     connection = FakeConnection(humans=humans, failing=failing)
     session.attach(connection, TEXT_CHANNEL)
     for title in titles:
-        session.queue.enqueue(make_track(title))
+        session.queue.enqueue(make_track(title), VIKTOR)
     return session, connection, timer, notifier
 
 
@@ -165,7 +167,7 @@ def test_state_returns_to_idle_when_no_track_could_start():
     assert timer.seconds == 600
 
     connection.failing.clear()
-    session.queue.enqueue(make_track("b"))
+    session.queue.enqueue(make_track("b"), VIKTOR)
     asyncio.run(session.start(TEXT_CHANNEL))
     assert connection.played == ["b"]
 
@@ -489,7 +491,7 @@ def test_end_restarts_track_numbers_for_the_next_session():
     session, _, _, _ = attached_session("a", "b")
 
     asyncio.run(session.end(EndReason.STOPPED))
-    session.queue.enqueue(make_track("c"))
+    session.queue.enqueue(make_track("c"), VIKTOR)
 
     assert [queued.number for queued in session.queue.numbered_upcoming] == [1]
 

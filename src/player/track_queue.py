@@ -4,11 +4,20 @@ from src.player.track import Track
 
 
 @dataclass(frozen=True)
+class Requester:
+    """The person who added a track. Compare people by id, since names can change or be the same."""
+
+    user_id: int
+    name: str  # as shown in the server when the track was added
+
+
+@dataclass(frozen=True)
 class QueuedTrack:
-    """An upcoming track with the number it keeps until it has played."""
+    """A track in the queue: the number it keeps until it has played, and who added it."""
 
     number: int
     track: Track
+    added_by: Requester
 
 
 @dataclass(frozen=True)
@@ -58,10 +67,10 @@ class TrackQueue:
         current = self._current.track.duration if self._current is not None else 0
         return current + sum(queued.track.duration for queued in self._upcoming)
 
-    def enqueue(self, track: Track) -> Placement:
+    def enqueue(self, track: Track, added_by: Requester) -> Placement:
         """Add a track to the end of upcoming and return its number and position."""
         self._last_number += 1
-        self._upcoming.append(QueuedTrack(self._last_number, track))
+        self._upcoming.append(QueuedTrack(self._last_number, track, added_by))
         return Placement(self._last_number, len(self._upcoming))
 
     def advance(self) -> Track | None:

@@ -1,10 +1,11 @@
 from src.commands.queue_text import MAX_TITLE_LENGTH, format_queue_line, shorten_title
 from src.player.track import Track
-from src.player.track_queue import QueuedTrack
+from src.player.track_queue import QueuedTrack, Requester
 
 
 def make_queued(title: str, number: int = 7, duration: int = 249) -> QueuedTrack:
-    return QueuedTrack(number, Track(title=title, webpage_url="https://youtu.be/a", duration=duration))
+    track = Track(title=title, webpage_url="https://youtu.be/a", duration=duration)
+    return QueuedTrack(number, track, Requester(user_id=1, name="viktor"))
 
 
 def test_short_title_is_unchanged():
