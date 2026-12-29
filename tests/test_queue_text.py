@@ -1,24 +1,19 @@
-from src.commands.queue_text import MAX_TITLE_LENGTH, format_queue_line, shorten_title
+from src.commands.queue_text import format_queue_line, format_started_line, shorten
 from src.player.track import Track
 from src.player.track_queue import QueuedTrack, Requester
 
 
-def make_queued(title: str, number: int = 7, duration: int = 249) -> QueuedTrack:
+def make_queued(title: str, number: int = 7, duration: int = 249, name: str = "viktor") -> QueuedTrack:
     track = Track(title=title, webpage_url="https://youtu.be/a", duration=duration)
-    return QueuedTrack(number, track, Requester(user_id=1, name="viktor"))
+    return QueuedTrack(number, track, Requester(user_id=1, name=name))
 
 
-def test_short_title_is_unchanged():
-    title = "a" * MAX_TITLE_LENGTH
-
-    assert shorten_title(title) == title
+def test_text_within_the_limit_is_unchanged():
+    assert shorten("abcde", 5) == "abcde"
 
 
-def test_long_title_is_cut_to_the_limit():
-    shortened = shorten_title("a" * (MAX_TITLE_LENGTH + 1))
-
-    assert len(shortened) == MAX_TITLE_LENGTH
-    assert shortened.endswith("…")
+def test_longer_text_is_cut_to_the_limit():
+    assert shorten("abcdef", 5) == "abcd…"
 
 
 def test_queue_line_shows_number_title_and_length():
@@ -27,3 +22,25 @@ def test_queue_line_shows_number_title_and_length():
 
 def test_queue_line_escapes_discord_formatting_in_titles():
     assert format_queue_line(make_queued("*NSYNC")) == "`#7` \\*NSYNC · 4:09"
+
+
+def started_line(title: str, name: str) -> str:
+    return f":notes: Started playing [{title}](https://youtu.be/a) · added by {name}"
+
+
+def test_started_line_shows_a_short_title_and_name_in_full():
+    queued = make_queued("Carl Douglas - Kung Fu Fighting", name="viktor")
+
+    assert format_started_line(queued) == started_line("Carl Douglas - Kung Fu Fighting", "viktor")
+
+
+def test_started_line_gives_the_title_the_room_a_short_name_leaves():
+    queued = make_queued("a" * 100, name="bo")
+
+    assert format_started_line(queued) == started_line("a" * 35 + "…", "bo")
+
+
+def test_started_line_cuts_a_long_name_too():
+    queued = make_queued("a" * 100, name="b" * 32)
+
+    assert format_started_line(queued) == started_line("a" * 22 + "…", "b" * 14 + "…")

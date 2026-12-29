@@ -7,18 +7,34 @@ from src.player.track_queue import QueuedTrack
 # Long enough for most titles, short enough to stay on one line beside the thumbnail on a computer
 MAX_TITLE_LENGTH = 45
 
+# The "Started playing" line has room for about this many characters of title and name together on
+# a computer. It is an estimate, because letters differ in width: "W" takes more room than "i"
+STARTED_LINE_ROOM = 38
+MAX_NAME_LENGTH = 15
 
-def shorten_title(title: str) -> str:
-    """Cut a long title so it ends in "…" and is at most MAX_TITLE_LENGTH characters."""
-    if len(title) <= MAX_TITLE_LENGTH:
-        return title
-    return title[:MAX_TITLE_LENGTH - 1].rstrip() + "…"
+
+def shorten(text: str, max_length: int) -> str:
+    """Cut a long text so it ends in "…" and is at most max_length characters."""
+    if len(text) <= max_length:
+        return text
+    return text[:max_length - 1].rstrip() + "…"
 
 
 def format_queue_line(queued: QueuedTrack) -> str:
     """One row of !queue. Shortens before escaping, so a cut can't split an escaped character."""
     return msg.QUEUE_LINE.format(
         number=queued.number,
-        title=escape_markdown(shorten_title(queued.track.title)),
+        title=escape_markdown(shorten(queued.track.title, MAX_TITLE_LENGTH)),
         length=format_track_length(queued.track.duration),
+    )
+
+
+def format_started_line(queued: QueuedTrack) -> str:
+    """The line posted when a queued track starts. The title gets the room the name leaves over."""
+    name = shorten(queued.added_by.name, MAX_NAME_LENGTH)
+    title = shorten(queued.track.title, STARTED_LINE_ROOM - len(name))
+    return msg.TRACK_STARTED.format(
+        title=escape_markdown(title),
+        webpage_url=queued.track.webpage_url,
+        name=escape_markdown(name),
     )

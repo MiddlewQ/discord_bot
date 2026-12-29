@@ -4,6 +4,7 @@ import discord
 from discord.ext import commands
 
 import src.messages as msg
+from src.commands.queue_text import format_started_line
 from src.player.player_session import EndReason
 from src.player.track import Track
 from src.player.track_queue import QueuedTrack
@@ -28,11 +29,7 @@ class DiscordSessionNotifier:
 
     async def track_started(self, queued: QueuedTrack, text_channel_id: int | None) -> None:
         # silent: this comes with every song from the queue, so it should not notify anyone
-        await self._send(text_channel_id, msg.TRACK_STARTED.format(
-            title=discord.utils.escape_markdown(queued.track.title),
-            webpage_url=queued.track.webpage_url,
-            name=discord.utils.escape_markdown(queued.added_by.name),
-        ), silent=True)
+        await self._send(text_channel_id, format_started_line(queued), silent=True)
 
     async def track_failed(self, track: Track, reason: str | None, text_channel_id: int | None) -> None:
         await self._send(text_channel_id, msg.FAIL_PLAYBACK.format(
