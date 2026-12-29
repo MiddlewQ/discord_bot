@@ -9,7 +9,7 @@ what is still useful to know.
 
 ## Now
 
-Item 7, Test command, not started.
+Item 8, Faster starts, not started.
 
 ## 1. Stable track numbers (done)
 
@@ -72,17 +72,14 @@ starts, like "Started playing Dua Lipa - Houdini · added by viktor".
 - The artist is not shown separately. It is usually in the title, and yt-dlp only knows it for some
   videos.
 
-## 7. Test command
+## 7. Test command (done)
 
-Testing in Discord is slow: every song needs about 5 seconds to search and 9 to start. `!testsongs` adds 3
-made-up songs that start right away.
+Testing in Discord was slow, because every song has to be searched and started. `!testsongs` adds 3
+made-up songs of 20 seconds that start right away: tones from FFmpeg, a different one for each song.
 
-- No yt-dlp or internet lookup. FFmpeg makes a quiet tone, a different one for each song, so it's easy
-  to hear when the song changes.
 - They go through the real queue and player, so `!skip`, `!queue`, `!clear` and the messages behave as
-  usual.
-- Each is about 20 seconds long, and one has a very long title, to see how messages wrap.
-- Only the bot's owner can use it, and `!help` doesn't list it.
+  usual. One has a very long title, to see how messages wrap.
+- Only the bot's owner can use it, and the `!help` list leaves it out.
 - Changes to searching or streaming still need a test with a real song.
 
 ## 8. Faster starts
@@ -220,6 +217,9 @@ List all features and settings. Also fix "both is available" in Notes.
 - Bug: when everyone leaves, the 2-minute timeout starts, but the next track starting cancels it, so
   the bot keeps playing to an empty channel. The cause is `_start_first_playable` in
   `player_session.py`, which cancels the timeout without checking whether anyone is there.
+- FFmpeg warnings can make the bot report a good song as failed. `voice_connection.py` asks FFmpeg for
+  errors only (`-v error`), but discord.py adds `-loglevel warning` after it, which wins, and the bot
+  counts any FFmpeg text as a failure.
 - Make playback failures an enum in `player/`, like `LookupFailure`, and turn them into text where they
   are shown. Then `sources/` and `voice/` don't need `messages.py`.
 - Restart once a day while idle, because yt-dlp is only updated when the container starts.
