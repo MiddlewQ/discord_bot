@@ -9,7 +9,7 @@ what is still useful to know.
 
 ## Now
 
-Item 7, Permissions, not started.
+Item 7, Test command, not started.
 
 ## 1. Stable track numbers (done)
 
@@ -55,8 +55,8 @@ The folders are now named after what the bot does: `commands/`, `sources/`, `pla
 - There is no `utils/`: a helper sits next to the code that uses it, or directly in `src/` if several
   folders do.
 - `sources/audio_stream.py` hands `voice/` the running yt-dlp process. A class around it can wait until
-  item 12.
-- `DiscordSessionNotifier` is in `commands/` for now, and moves on in item 8.
+  item 8.
+- `DiscordSessionNotifier` is in `commands/` for now, and moves on in item 10.
 - `main.py` checks for new versions and announces an upgrade with an event, so `owner_messages/` only
   tells.
 
@@ -72,13 +72,43 @@ starts, like "Started playing Dua Lipa - Houdini · added by viktor".
 - The artist is not shown separately. It is usually in the title, and yt-dlp only knows it for some
   videos.
 
-## 7. Permissions
+## 7. Test command
+
+Testing in Discord is slow: every song needs about 5 seconds to search and 9 to start. `!testsongs` adds 3
+made-up songs that start right away.
+
+- No yt-dlp or internet lookup. FFmpeg makes a quiet tone, a different one for each song, so it's easy
+  to hear when the song changes.
+- They go through the real queue and player, so `!skip`, `!queue`, `!clear` and the messages behave as
+  usual.
+- Each is about 20 seconds long, and one has a very long title, to see how messages wrap.
+- Only the bot's owner can use it, and `!help` doesn't list it.
+- Changes to searching or streaming still need a test with a real song.
+
+## 8. Faster starts
+
+Less waiting before a song is heard. The times are typical ones from the log on a computer; the Pi may
+be slower.
+
+- After a skip or a finished song (about 9 seconds of silence now): fetch the next song while the
+  current one plays, into a temporary file that is deleted after use.
+- First song (about 14 seconds now): the search already collects the video's details, and yt-dlp
+  collects them again to play it. Hand them over instead. Measure first how much this saves, because
+  part of the time may be YouTube making yt-dlp wait before it may download.
+
+So far, `voice/` only accepts audio from yt-dlp. Let it accept saved files too, for example with an
+`AudioStream` class that can be read, closed, and asked why it failed.
+
+Open question: how many songs to fetch in advance? One is simplest, but skipping twice quickly still
+means a wait.
+
+## 9. Permissions
 
 Other bots overdo this, for example by requiring votes to skip. All existing text and voice channel
 rules still apply, except where noted.
 
 - Anyone may skip. A bad song should be easy to get rid of.
-- Removing a queued track is for whoever added it, or a Discord admin (Manage Channels or Manage
+- Removing a queued track is for whoever added it, the bot owner, or a Discord admin (Manage Channels or Manage
   Server). No setup in Discord is needed.
 - With nobody in the voice channel, `!stop` is always accepted, from any voice or text channel, and
   replies in the channel it was typed in.
@@ -86,7 +116,7 @@ rules still apply, except where noted.
 Tracks remember who added them since item 6. The rules go in `check()` in
 `src/commands/admission.py`, which already receives `author_id`.
 
-## 8. Playlists
+## 10. Playlists
 
 - First step: move the steps for adding songs (search, join, queue, start) out of `MusicCog` into a
   `SongAdder` in `src/player/`. Playlists need the same steps, and there they can be tested, for example
@@ -109,14 +139,14 @@ Open questions:
 - Test how `!play` handles a pure playlist link; so far only the no-playlist options have been
   confirmed, not real behaviour.
 
-## 9. Auto-pause
+## 11. Auto-pause
 
 Pause when the last person leaves, resume when someone joins.
 
 Open question: how does this combine with the no-humans timeout? For example, pause first and leave
 later.
 
-## 10. Several servers at once
+## 12. Several servers at once
 
 The bot has one `PlayerSession`, so it can only be active in one server.
 
@@ -126,7 +156,7 @@ The bot has one `PlayerSession`, so it can only be active in one server.
 
 Open question: should logs (not stats) be kept per server?
 
-## 11. Stats that survive restarts
+## 13. Stats that survive restarts
 
 Fun numbers on what gets played, kept across restarts.
 
@@ -143,17 +173,10 @@ Genre and "non-songs" need outside metadata or some analysis, so they can come l
 
 Open question: should old Discord history be imported once, so the stats don't start from zero?
 
-## 12. Prefetch and cache
+## 14. Cache
 
-Goal: both speed and reliability, including on the Pi's bad internet. Downloading before playing
-alone would trade speed for reliability.
-
-- Prefetch: keep streaming the current track, and download queued tracks while it plays. Most tracks
-  are queued anyway, so they can then play from a file.
-- Cache: keep often-played tracks locally, which also reduces the dependency on yt-dlp.
-
-So far, `voice/` only accepts audio from yt-dlp. Let it accept saved files too, for example with an
-`AudioStream` class that can be read, closed, and asked why it failed.
+Keep often-played tracks locally. They then start faster, also on the Pi's bad internet, and the bot
+depends less on yt-dlp. Item 8 already makes `voice/` accept saved files.
 
 Requirements:
 
@@ -168,7 +191,7 @@ Requirements:
 6. Document it clearly in the README, since it can affect users a lot.
 7. Warn when space runs low, through the owner messages in item 4.
 
-## 13. Other providers
+## 15. Other providers
 
 YouTube has almost everything, but not quite.
 
@@ -180,7 +203,7 @@ YouTube has almost everything, but not quite.
 - Spotify audio can't be streamed. Bots that "play Spotify" search YouTube for the title, which is
   where the covers come from.
 
-## 14. Tell the owner about new versions
+## 16. Tell the owner about new versions
 
 People who run the bot don't always follow the project, and could miss a security fix.
 
@@ -188,7 +211,7 @@ People who run the bot don't always follow the project, and could miss a securit
 - Only tell, never update by itself: a mistake in a new version would otherwise reach every bot.
 - Needs versions to be published on GitHub, for example as releases.
 
-## 15. README
+## 17. README
 
 List all features and settings. Also fix "both is available" in Notes.
 
