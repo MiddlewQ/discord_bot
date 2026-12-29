@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 
 import discord
@@ -17,6 +17,7 @@ from src.player.playback_health import PlaybackHealth
 from src.player.player_session import EndReason, PlaybackState, PlayerSession
 from src.player.track import Track
 from src.player.track_queue import Placement, Requester
+from src.sources.tone_songs import TONE_SONGS
 from src.sources.track_resolver import LookupFailure, TrackResolver, is_link
 from src.voice.voice_connection import DiscordVoiceConnection
 
@@ -427,6 +428,28 @@ class MusicCog(commands.Cog):
             await ctx.send(embed=discord.Embed(description=msg.MULTIPLAY_SUMMARY.format(added=added, requested=len(searches))))
 
         logger.info("%s added %s of %s tracks", ctx.author.name, added, len(searches))
+
+
+    # For testing the bot in Discord without waiting for YouTube. Anyone else who types it gets no reply.
+    @commands.command(name="testsongs", help=msg.HELP_MESSAGES["testsongs"], usage=msg.HELP_USAGES["testsongs"])
+    @commands.is_owner()
+    async def testsongs(self, ctx):
+        if (admitted := await self.admit(ctx, Needs.CAN_CONNECT)) is None:
+            return
+
+        if not await self.join_if_needed(ctx, admitted.user_channel):
+            return
+
+        # replace() makes copies: announce_track() checks whether this exact object is playing, and
+        # typing !testsongs twice would otherwise queue the same objects again
+        tracks = [replace(track) for track in TONE_SONGS]
+        # All are queued before the first one starts, so a !stop meanwhile removes them all
+        numbers = [self.queue_track(track, ctx.author).number for track in tracks]
+        if self.session.state == PlaybackState.IDLE:
+            await self.session.start(ctx.channel.id, numbers[0])
+
+        for track, number in zip(tracks, numbers):
+            await self.announce_track(ctx, track, number)
 
 
     @commands.command(name="pause", help=msg.HELP_MESSAGES["pause"], usage=msg.HELP_USAGES["pause"])

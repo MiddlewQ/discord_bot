@@ -29,7 +29,8 @@ or directly in `src/` if several folders do.
   `session_notifier.py` (posts the session's messages in the text channel), and `queue_text.py`,
   `pagination.py` and `time_conversion.py` (how replies look).
 - `src/sources/`: finds a song and fetches its audio. The only place that runs yt-dlp.
-  `track_resolver.py` (YouTube search), `audio_stream.py` (the yt-dlp process that streams the audio).
+  `track_resolver.py` (YouTube search), `audio_stream.py` (the yt-dlp process that streams the audio),
+  `tone_songs.py` (the made-up songs for `!testsongs`).
 - `src/player/`: decides what plays next and when the bot leaves: Track, TrackQueue, PlayerSession,
   PlaybackHealth (can the bot play songs at all), AsyncioTimer (runs the timeouts). Must not import
   discord or yt-dlp, which is what keeps it testable; it reaches the outside through the Protocols in
@@ -70,7 +71,8 @@ time.
   ARCHITECTURE.md.
 - **Tests cover the logic, not Discord**: plain pytest with hand-written fakes, no mocks.
   `src/player/` fully; elsewhere the pure parts (admission table, resolver with a fake yt-dlp, stream
-  helpers). Cogs and the discord.py adapters are checked by hand in Discord.
+  helpers). Cogs and the discord.py adapters are checked by hand in Discord. `!testsongs` (owner only)
+  queues 3 tones that start right away; changes to searching or streaming still need a real song.
 - Prefer methods over functions nested inside functions, except where a callback needs to capture a
   few locals.
 

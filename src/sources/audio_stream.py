@@ -1,4 +1,4 @@
-"""Stream a track's audio from YouTube, using yt-dlp."""
+"""Stream a track's audio from YouTube, using yt-dlp. Songs from !testsongs get a tone from FFmpeg instead."""
 
 import asyncio
 import io
@@ -11,6 +11,7 @@ import time
 import src.messages as msg
 from src.player.player_session import PlaybackError
 from src.player.track import Track
+from src.sources.tone_songs import TONE_SONGS, tone_command
 
 logger = logging.getLogger(__name__)
 
@@ -19,10 +20,13 @@ STREAM_START_TIMEOUT_SECONDS = 30
 
 
 async def start_audio_stream(track: Track) -> subprocess.Popen:
-    """Start yt-dlp for the track, and return its process once audio arrives on stdout.
+    """Start yt-dlp for the track (or FFmpeg for a test song), and return the process once audio arrives on stdout.
 
     Raises PlaybackError if no audio comes. The caller stops it with stop_stream_process().
     """
+    if track in TONE_SONGS:
+        return await start_stream_process(tone_command(TONE_SONGS[track]), timeout=STREAM_START_TIMEOUT_SECONDS)
+
     # yt-dlp downloads the audio itself and pipes it to FFmpeg. YouTube can hand out stream
     # URLs that are only valid after a few seconds (yt-dlp's "available_at"); yt-dlp waits
     # for that, while FFmpeg would request right away and get 403 Forbidden.

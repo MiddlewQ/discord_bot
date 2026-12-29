@@ -38,9 +38,9 @@ async def run_bot(prefix, token, owner_messages: bool):
             logger.info("Rejected unknown command from %s in '%s': '%s'", ctx.author.name, channel, ctx.message.content)
             return
 
-        # cog_check rejects commands outside a server (direct messages)
+        # Commands in direct messages, and !testsongs from someone who is not the owner
         if isinstance(error, commands.CheckFailure):
-            logger.info("Rejected !%s from %s in '%s': not allowed there", ctx.command, ctx.author.name, channel)
+            logger.info("Rejected !%s from %s in '%s': not allowed", ctx.command, ctx.author.name, channel)
             return
 
         cause = error.original if isinstance(error, commands.CommandInvokeError) else error
