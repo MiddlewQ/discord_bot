@@ -1,13 +1,18 @@
 import asyncio
+import json
 import os
 import subprocess
 import sys
 import tempfile
+import time
 
 import pytest
 
+from src.player.player_session import PlaybackError
 from src.player.track import Track
-from src.sources.audio_stream import describe_stream_error, start_stream_process, stop_stream_process
+from src.sources.audio_stream import (
+    DETAILS_MAX_AGE_SECONDS, describe_stream_error, start_audio_stream, start_stream_process, stop_stream_process,
+)
 from src.voice.voice_connection import DiscordVoiceConnection
 import src.messages as msg
 
@@ -58,6 +63,60 @@ def test_cancelling_the_wait_stops_the_process(tmp_path):
 
     with pytest.raises(ProcessLookupError):
         os.kill(int(pid_file.read_text()), 0)  # signal 0 only checks that the process exists
+
+
+# Answers like yt-dlp: plays the details from stdin if they are usable, or else the address it was given
+FAKE_YTDLP = python('''
+import json, sys
+if "--load-info-json" in sys.argv:
+    details = json.load(sys.stdin)
+    if details["link"] == "refused":
+        sys.exit("ERROR: HTTP Error 403: Forbidden")
+    print("details", len(details["link"]), end="")
+elif sys.argv[-1] == "https://youtu.be/gone":
+    sys.exit("ERROR: This video is unavailable")
+else:
+    print("looked up", sys.argv[-1], end="")
+''')
+
+
+def details(link: str, age: int = 0) -> str:
+    return json.dumps({"link": link, "epoch": int(time.time()) - age})
+
+
+def streamed(url: str, stream_details: str | None) -> bytes:
+    async def scenario():
+        process = await start_audio_stream(Track("Song", url, 60, stream_details=stream_details), ytdlp=FAKE_YTDLP)
+        assert process.stdout is not None
+        data = process.stdout.read()
+        stop_stream_process(process)
+        return data
+
+    return asyncio.run(scenario())
+
+
+def test_stream_uses_the_details_from_the_search():
+    # Longer than fits in a pipe at once (64 KB), like real ones
+    assert streamed("https://youtu.be/x", details("x" * 200_000)) == b"details 200000"
+
+
+def test_stream_looks_the_video_up_again_when_youtube_refuses_the_details():
+    assert streamed("https://youtu.be/x", details("refused")) == b"looked up https://youtu.be/x"
+
+
+def test_stream_looks_the_video_up_again_when_the_details_are_old():
+    old = details("works", age=DETAILS_MAX_AGE_SECONDS + 1)
+
+    assert streamed("https://youtu.be/x", old) == b"looked up https://youtu.be/x"
+
+
+def test_stream_without_details_looks_the_video_up():
+    assert streamed("https://youtu.be/x", None) == b"looked up https://youtu.be/x"
+
+
+def test_stream_fails_with_the_reason_from_the_second_try():
+    with pytest.raises(PlaybackError, match=msg.PLAYBACK_FAIL_UNAVAILABLE):
+        streamed("https://youtu.be/gone", details("refused"))
 
 
 def test_describe_stream_error_maps_known_failures():

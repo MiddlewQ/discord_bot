@@ -1,11 +1,12 @@
 """Find the YouTube track for a search text or URL, using yt-dlp."""
 
 import asyncio
+import json
 import logging
 import time
 from collections.abc import Callable
 from enum import StrEnum, auto
-from typing import Any
+from typing import Any, cast
 
 from yt_dlp import YoutubeDL
 from yt_dlp.utils import DownloadError, ExtractorError
@@ -159,6 +160,8 @@ class TrackResolver:
             webpage_url=webpage_url,
             duration=int(entry.get("duration") or 0),
             thumbnail=self._thumbnail(entry),
+            # sanitize_info turns what JSON can't hold into text
+            stream_details=json.dumps(YoutubeDL.sanitize_info(cast(Any, entry))),
         )
 
     @staticmethod

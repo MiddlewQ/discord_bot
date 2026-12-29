@@ -1,4 +1,5 @@
 import asyncio
+import json
 
 import pytest
 from yt_dlp.utils import DownloadError
@@ -39,6 +40,16 @@ def test_url_is_looked_up_directly():
 
     assert asked == ["https://youtu.be/abc"]
     assert isinstance(result, Track) and result.title == "From URL"
+
+
+def test_track_keeps_everything_the_search_found_for_the_stream():
+    found = entry(formats=[{"url": "https://audio.example/1"}])
+    result, _ = resolve("x", {"entries": [found]})
+
+    assert isinstance(result, Track) and result.stream_details is not None
+    details = json.loads(result.stream_details)
+    assert details["formats"] == found["formats"]
+    assert details["epoch"] > 0  # added by yt-dlp; the stream needs it to know how old the details are
 
 
 def test_missing_title_and_duration_get_defaults():
