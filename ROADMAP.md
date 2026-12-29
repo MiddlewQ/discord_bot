@@ -9,7 +9,7 @@ what is still useful to know.
 
 ## Now
 
-Item 6, Show what is playing, not started.
+Item 7, Permissions, not started.
 
 ## 1. Stable track numbers (done)
 
@@ -60,28 +60,17 @@ The folders are now named after what the bot does: `commands/`, `sources/`, `pla
 - `main.py` checks for new versions and announces an upgrade with an event, so `owner_messages/` only
   tells.
 
-## 6. Show what is playing
+## 6. Show what is playing (done)
 
-Requested by a user: having to type `!playing` is annoying. A song that waited in the queue starts
-without any message, so there is no other way to see what it is.
+A song that waited in the queue used to start without any message. The bot now posts one line when it
+starts, like "Started playing Dua Lipa - Houdini · added by viktor".
 
-- When a song starts, the bot posts a small "Now playing" message, and deletes it when the next song
-  starts. There is never more than one.
-- It is also deleted when the queue runs out and when the bot leaves.
-- It doesn't have to stay at the bottom of the chat; other messages may end up below it.
-- Smaller than the cards today, but still easy to see: one line with the title as a link and who added
-  it, like "Dua Lipa - Houdini · added by viktor". The name is plain text, so nobody is pinged.
+- A song that `!play` starts right away only gets its "Now playing" card.
+- Old lines stay in the chat. Deleting them was tried and dropped: it took a lot of code for little use.
+- It is a silent message, so nobody gets a notification for every song.
+- Long titles and names are cut to fit one line on a computer. On a phone they may take two.
 - The artist is not shown separately. It is usually in the title, and yt-dlp only knows it for some
   videos.
-- It replaces the "Now playing" card from `!play`, so a song isn't shown twice.
-- Sent without a notification, since a new one comes with every song.
-- `!playing` stays, for when the message has scrolled away.
-
-Tracks need to remember who added them. `PlayerSession` tells its `SessionNotifier` that a
-song started or ended, and the notifier posts and deletes the message.
-
-Open question: a crash or power cut can leave an old message behind. Delete it at the next start, or
-accept it?
 
 ## 7. Permissions
 
