@@ -6,6 +6,7 @@ from discord.ext import commands
 import src.messages as msg
 from src.player.player_session import EndReason
 from src.player.track import Track
+from src.player.track_queue import QueuedTrack
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,14 @@ class DiscordSessionNotifier:
     def __init__(self, bot: commands.Bot):
         self._bot = bot
 
+    async def track_started(self, queued: QueuedTrack, text_channel_id: int | None) -> None:
+        # silent: this comes with every song from the queue, so it should not notify anyone
+        await self._send(text_channel_id, msg.TRACK_STARTED.format(
+            title=discord.utils.escape_markdown(queued.track.title),
+            webpage_url=queued.track.webpage_url,
+            name=discord.utils.escape_markdown(queued.added_by.name),
+        ), silent=True)
+
     async def track_failed(self, track: Track, reason: str | None, text_channel_id: int | None) -> None:
         await self._send(text_channel_id, msg.FAIL_PLAYBACK.format(
             title=discord.utils.escape_markdown(track.title),
@@ -34,7 +43,7 @@ class DiscordSessionNotifier:
     async def session_ended(self, reason: EndReason, text_channel_id: int | None) -> None:
         await self._send(text_channel_id, END_MESSAGES[reason])
 
-    async def _send(self, text_channel_id: int | None, message: str) -> None:
+    async def _send(self, text_channel_id: int | None, message: str, silent: bool = False) -> None:
         if text_channel_id is None:
             return
 
@@ -44,4 +53,4 @@ class DiscordSessionNotifier:
             logger.warning("Session text channel %s not found, message not sent: %s", text_channel_id, message)
             return
 
-        await channel.send(embed=discord.Embed(description=message))
+        await channel.send(embed=discord.Embed(description=message), silent=silent)

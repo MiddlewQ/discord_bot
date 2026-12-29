@@ -46,6 +46,11 @@ class TrackQueue:
         return self._current.track if self._current is not None else None
 
     @property
+    def current_queued(self) -> QueuedTrack | None:
+        """The current track together with its number and who added it."""
+        return self._current
+
+    @property
     def current_number(self) -> int | None:
         return self._current.number if self._current is not None else None
 

@@ -94,9 +94,17 @@ class RecordingNotifier:
         self.failed: list[tuple[str, str | None, int | None]] = []
         self.ended: list[tuple[EndReason, int | None]] = []
         self.broken_reports = 0
+        self.started: list[tuple[str, str, int | None]] = []
+        # When set, track_started() waits for this event, like the moment Discord needs to post
+        self.gate: asyncio.Event | None = None
 
     def playback_broken(self) -> None:
         self.broken_reports += 1
+
+    async def track_started(self, queued, text_channel_id) -> None:
+        self.started.append((queued.track.title, queued.added_by.name, text_channel_id))
+        if self.gate is not None:
+            await self.gate.wait()
 
     async def track_failed(self, track, reason, text_channel_id) -> None:
         self.failed.append((track.title, reason, text_channel_id))
@@ -325,6 +333,79 @@ def test_all_tracks_failing_starts_idle_timeout():
     assert [title for title, _, _ in notifier.failed] == ["x", "y"]
     assert session.state == PlaybackState.IDLE
     assert timer.seconds == 600
+
+
+# Telling users what is playing
+
+def test_every_started_track_is_told_with_who_added_it():
+    session, connection, _, notifier = attached_session("a", "b")
+
+    asyncio.run(session.start(TEXT_CHANNEL))
+    asyncio.run(connection.finish())
+
+    assert notifier.started == [("a", "viktor", TEXT_CHANNEL), ("b", "viktor", TEXT_CHANNEL)]
+
+
+def test_requested_track_is_not_told_but_the_one_after_it_is():
+    session, connection, _, notifier = attached_session("a", "b")
+
+    asyncio.run(session.start(TEXT_CHANNEL, requested_number=1))
+    assert connection.played == ["a"]
+    assert notifier.started == []
+
+    asyncio.run(connection.finish())
+    assert [title for title, _, _ in notifier.started] == ["b"]
+
+
+def test_track_that_starts_because_the_requested_one_failed_is_told():
+    session, _, _, notifier = attached_session("broken", "b", failing=("broken",))
+
+    asyncio.run(session.start(TEXT_CHANNEL, requested_number=1))
+
+    assert [title for title, _, _ in notifier.started] == ["b"]
+
+
+def test_track_that_could_not_start_is_not_told_as_started():
+    session, _, _, notifier = attached_session("broken", "b", failing=("broken",))
+
+    asyncio.run(session.start(TEXT_CHANNEL))
+
+    assert [title for title, _, _ in notifier.started] == ["b"]
+
+
+def test_session_ending_while_a_track_starts_does_not_tell_it_as_started():
+    async def scenario():
+        session, connection, _, notifier = attached_session("a")
+        connection.gate = asyncio.Event()
+
+        start = asyncio.create_task(session.start(TEXT_CHANNEL))
+        await asyncio.sleep(0)
+        await session.end(EndReason.STOPPED)
+        connection.gate.set()
+        await start
+
+        assert notifier.started == []
+
+    asyncio.run(scenario())
+
+
+def test_track_ending_while_its_start_is_being_told_plays_the_next_track():
+    async def scenario():
+        session, connection, _, notifier = attached_session("a", "b")
+        notifier.gate = asyncio.Event()
+
+        start = asyncio.create_task(session.start(TEXT_CHANNEL))
+        while not notifier.started:
+            await asyncio.sleep(0)
+        track_ended = asyncio.create_task(connection.finish())
+        while len(notifier.started) < 2:
+            await asyncio.sleep(0)
+        notifier.gate.set()
+        await asyncio.gather(start, track_ended)
+
+        assert connection.played == ["a", "b"]
+
+    asyncio.run(asyncio.wait_for(scenario(), timeout=5))
 
 
 # Commands

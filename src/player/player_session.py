@@ -7,7 +7,7 @@ from typing import Any, Protocol
 
 from src.player.playback_health import PlaybackHealth
 from src.player.track import Track
-from src.player.track_queue import TrackQueue
+from src.player.track_queue import QueuedTrack, TrackQueue
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +71,9 @@ class Timer(Protocol):
 class SessionNotifier(Protocol):
     """How the session tells users what happened, in the session text channel."""
 
+    async def track_started(self, queued: QueuedTrack, text_channel_id: int | None) -> None:
+        """A track that waited in the queue has begun; not called for one a command started right away."""
+        ...
     async def track_failed(self, track: Track, reason: str | None, text_channel_id: int | None) -> None:
         """reason is a user-facing explanation, or None when it is unknown."""
         ...
@@ -116,13 +119,17 @@ class PlayerSession:
         if self.state == PlaybackState.IDLE:
             self._start_timeout(EndReason.IDLE)
 
-    async def start(self, text_channel_id: int) -> None:
-        """Play the next queued track, unless something is already playing, paused or starting."""
+    async def start(self, text_channel_id: int, requested_number: int | None = None) -> None:
+        """Play the next queued track, unless something is already playing, paused or starting.
+
+        requested_number is the track the calling command just added. The command tells users about
+        it, so the notifier is not told when that track starts.
+        """
         if self.state in (PlaybackState.PLAYING, PlaybackState.PAUSED, PlaybackState.STARTING):
             return
 
         self.text_channel_id = text_channel_id
-        await self._play_next()
+        await self._play_next(requested_number)
 
     async def on_track_ended(self, failure: str | None = None) -> None:
         if failure is None:
@@ -224,7 +231,7 @@ class PlayerSession:
         logger.info("Voice session ended: reason=%s", reason)
         await self._notifier.session_ended(reason, text_channel_id)
 
-    async def _play_next(self) -> None:
+    async def _play_next(self, requested_number: int | None = None) -> None:
         """Start the next track that works, or start the IDLE timeout when none is left.
 
         Starting takes a few seconds and nothing plays meanwhile, so commands and track ends can
@@ -240,8 +247,17 @@ class PlayerSession:
         finally:
             self._starting = False
 
-        if not started and self._connection is not None:
+        # The session ended while the track was starting
+        if self._connection is None:
+            return
+
+        # Told only after _starting is off: posting a message takes a moment, and a track that is
+        # skipped during it must be able to start the next one
+        queued = self.queue.current_queued
+        if not started or queued is None:
             self._start_timeout(EndReason.IDLE)
+        elif queued.number != requested_number:
+            await self._notifier.track_started(queued, self.text_channel_id)
 
     async def _start_first_playable(self) -> bool:
         """Go through the queue until a track starts; return whether one did."""

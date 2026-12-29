@@ -247,7 +247,7 @@ class MusicCog(commands.Cog):
             # so no other command can slip in here
             placement = self.queue_track(track, ctx.author)
             if self.session.state == PlaybackState.IDLE:
-                await self.session.start(ctx.channel.id)
+                await self.session.start(ctx.channel.id, placement.number)
 
             await self.announce_track(ctx, track, placement.number)
             added += 1

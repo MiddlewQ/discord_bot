@@ -48,6 +48,9 @@ FAIL_BOT_BUSY_ELSEWHERE             = ":gear: I am already playing audio in {cha
 # Join
 JOIN_FAIL_SAME_CHANNEL              = ":gear: I am already in this voice channel."
 
+# Posted when a song that waited in the queue starts
+TRACK_STARTED                       = ":notes: Started playing [{title}]({webpage_url}) · added by {name}"
+
 # Play / Playing / Multiplay
 PLAYING                             = ":gear: **Currently playing:** [{title}]({webpage_url})"
 FAIL_PLAYBACK                       = ":gear: Could not play **{title}**: {reason}"
