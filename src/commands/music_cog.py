@@ -59,16 +59,16 @@ class Admitted:
 
     @property
     def vc(self) -> discord.VoiceClient:
-        """The bot's voice client; guaranteed for Needs.SAME_VOICE."""
+        """The bot's voice client; guaranteed for Needs.SAME_VOICE and Needs.CAN_STOP."""
         if self._vc is None:
-            raise RuntimeError("No voice client: only Needs.SAME_VOICE guarantees one")
+            raise RuntimeError("No voice client: only Needs.SAME_VOICE and Needs.CAN_STOP guarantee one")
         return self._vc
 
     @property
     def user_channel(self) -> discord.VoiceChannel | discord.StageChannel:
         """The user's voice channel; guaranteed for Needs.SAME_VOICE and Needs.CAN_CONNECT."""
         if self._user_channel is None:
-            raise RuntimeError("No user voice channel: Needs.SESSION_CHANNEL does not check voice")
+            raise RuntimeError("No user voice channel: only Needs.SAME_VOICE and Needs.CAN_CONNECT guarantee one")
         return self._user_channel
 
 
@@ -148,6 +148,7 @@ class MusicCog(commands.Cog):
             bot_voice_channel_id=bot_channel.id if bot_channel is not None else None,
             session_state=self.session.state,
             session_text_channel_id=self.session.text_channel_id,
+            listeners=self.session.listeners,
         ))
 
         if reject is None:
@@ -658,11 +659,12 @@ class MusicCog(commands.Cog):
 
     @commands.command(name="stop", aliases=["disconnect"], help=msg.HELP_MESSAGES['stop'], usage=msg.HELP_USAGES['stop'])
     async def stop(self, ctx):
-        if (admitted := await self.admit(ctx, Needs.SAME_VOICE)) is None:
+        if (admitted := await self.admit(ctx, Needs.CAN_STOP)) is None:
             return
 
         channel_name = admitted.vc.channel.name
-        await self.session.end(EndReason.STOPPED)
+        # With nobody listening, !stop may come from another text channel than the session's
+        await self.session.end(EndReason.STOPPED, reply_channel_id=ctx.channel.id)
 
         logger.info("%s stopped the bot in '%s'", ctx.author.name, channel_name)
 

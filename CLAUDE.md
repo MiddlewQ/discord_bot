@@ -80,7 +80,7 @@ time.
 
 - **Quiet outside the session**: while connected, the bot only accepts commands from the session
   text channel and ignores others silently. Unknown commands get no reply either. `!help` is never
-  locked.
+  locked, and neither is `!stop` when nobody is in the bot's voice channel.
 - **Every audio command goes through `admit()` first**, and `PlayerSession.end()` is the only way a
   session ends.
 - **Running commands hold the session's timeouts**, so the bot never leaves in the middle of one.

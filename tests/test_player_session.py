@@ -568,6 +568,22 @@ def test_end_clears_everything():
     assert not timer.running
 
 
+def test_end_message_goes_to_the_reply_channel_when_one_is_given():
+    session, _, _, notifier = attached_session("a", humans=0)
+
+    asyncio.run(session.end(EndReason.STOPPED, reply_channel_id=OTHER_CHANNEL))
+
+    assert notifier.ended == [(EndReason.STOPPED, OTHER_CHANNEL)]
+
+
+def test_listeners_counts_the_people_in_the_channel_until_the_session_ends():
+    session, _, _, _ = attached_session(humans=2)
+    assert session.listeners == 2
+
+    asyncio.run(session.end(EndReason.STOPPED))
+    assert session.listeners == 0
+
+
 def test_end_restarts_track_numbers_for_the_next_session():
     session, _, _, _ = attached_session("a", "b")
 

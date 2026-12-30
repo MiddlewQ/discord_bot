@@ -111,6 +111,11 @@ class PlayerSession:
             return PlaybackState.STARTING
         return PlaybackState.IDLE
 
+    @property
+    def listeners(self) -> int:
+        """How many people are in the bot's voice channel, not counting bots; 0 while disconnected."""
+        return self._connection.human_count() if self._connection is not None else 0
+
     def attach(self, connection: VoiceConnection, text_channel_id: int) -> None:
         """Use a connection the cog has just opened or moved."""
         self._connection = connection
@@ -199,7 +204,7 @@ class PlayerSession:
         if self._connection is None:
             return
 
-        listeners = self._connection.human_count()
+        listeners = self.listeners
         if listeners == 0:
             self._start_timeout(EndReason.NO_HUMANS)
             return
@@ -213,10 +218,13 @@ class PlayerSession:
             case PlaybackState.IDLE:
                 self._start_timeout(EndReason.IDLE)
 
-    async def end(self, reason: EndReason) -> None:
-        """The only way a session ends: cancel the timeout, reset the queue, disconnect, notify."""
+    async def end(self, reason: EndReason, reply_channel_id: int | None = None) -> None:
+        """The only way a session ends: cancel the timeout, reset the queue, disconnect, notify.
+
+        The message goes to the session text channel, or to reply_channel_id if one is given.
+        """
         connection = self._connection
-        text_channel_id = self.text_channel_id
+        text_channel_id = self.text_channel_id if reply_channel_id is None else reply_channel_id
 
         # Mark the session as gone before disconnecting, so on_track_ended has nothing to play.
         self._end_count += 1

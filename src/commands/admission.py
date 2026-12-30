@@ -8,7 +8,8 @@ from src.player.player_session import PlaybackState
 
 class Needs(StrEnum):
     SESSION_CHANNEL = auto()  # queue, playing, status: only the text channel rule
-    SAME_VOICE = auto()       # pause, resume, skip, remove, clear, stop: user and bot in one voice channel
+    SAME_VOICE = auto()       # pause, resume, skip, remove, clear: user and bot in one voice channel
+    CAN_STOP = auto()         # stop: like SAME_VOICE, but allowed from anywhere when nobody is listening
     CAN_CONNECT = auto()      # join, play, multiplay: the bot may connect or move to the user
 
 
@@ -31,12 +32,18 @@ class CommandRequest:
     bot_voice_channel_id: int | None
     session_state: PlaybackState
     session_text_channel_id: int | None
+    listeners: int  # people in the bot's voice channel, not counting bots
 
 
 def check(request: CommandRequest) -> Reject | None:
     """Why the command may not run, or None if it may."""
     connected = request.session_state != PlaybackState.DISCONNECTED
     busy = request.session_state in (PlaybackState.STARTING, PlaybackState.PLAYING, PlaybackState.PAUSED)
+
+    # Stopping a bot that plays to nobody bothers no one, so not even the text channel matters.
+    # The bot's voice channel is only known in the server it plays in, so other servers can't stop it.
+    if request.needs == Needs.CAN_STOP and request.bot_voice_channel_id is not None and request.listeners == 0:
+        return None
 
     # The session text channel is locked while connected; a disconnected bot takes commands anywhere
     if (
@@ -49,7 +56,7 @@ def check(request: CommandRequest) -> Reject | None:
     if request.needs == Needs.SESSION_CHANNEL:
         return None
 
-    if request.needs == Needs.SAME_VOICE:
+    if request.needs in (Needs.SAME_VOICE, Needs.CAN_STOP):
         if not connected or request.bot_voice_channel_id is None:
             return Reject.BOT_NOT_IN_VOICE
         if request.user_voice_channel_id is None:
