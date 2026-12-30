@@ -520,7 +520,8 @@ class MusicCog(commands.Cog):
         if track is None:
             return
 
-        await ctx.send(embed=discord.Embed(description=format_skipped_line(track)))
+        # Silent like the "Started playing" line that follows: Discord only groups the two if both are
+        await ctx.send(embed=discord.Embed(description=format_skipped_line(track)), silent=True)
         logger.info("%s skipped '%s'", user.name, track.title)
 
 
