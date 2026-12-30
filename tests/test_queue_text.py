@@ -1,4 +1,4 @@
-from src.commands.queue_text import format_queue_line, format_started_line, shorten
+from src.commands.queue_text import format_queue_line, format_skipped_line, format_started_line, shorten
 from src.player.track import Track
 from src.player.track_queue import QueuedTrack, Requester
 
@@ -44,3 +44,15 @@ def test_started_line_cuts_a_long_name_too():
     queued = make_queued("a" * 100, name="b" * 32)
 
     assert format_started_line(queued) == started_line("a" * 22 + "…", "b" * 14 + "…")
+
+
+def test_skipped_line_cuts_a_long_title():
+    track = make_queued("a" * 100).track
+
+    assert format_skipped_line(track) == f":gear: [{'a' * 49}…](https://youtu.be/a) was skipped."
+
+
+def test_skipped_line_shows_special_characters_as_typed():
+    track = make_queued("*Live* Song").track
+
+    assert format_skipped_line(track) == r":gear: [\*Live\* Song](https://youtu.be/a) was skipped."

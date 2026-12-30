@@ -2,6 +2,7 @@ from discord.utils import escape_markdown
 
 import src.messages as msg
 from src.commands.time_conversion import format_track_length
+from src.player.track import Track
 from src.player.track_queue import QueuedTrack
 
 # Long enough for most titles, short enough to stay on one line beside the thumbnail on a computer
@@ -11,6 +12,8 @@ MAX_TITLE_LENGTH = 45
 # a computer. It is an estimate, because letters differ in width: "W" takes more room than "i"
 STARTED_LINE_ROOM = 38
 MAX_NAME_LENGTH = 15
+# The "was skipped" line has fewer words around the title, so more of the title fits
+SKIPPED_LINE_ROOM = 50
 
 
 def shorten(text: str, max_length: int) -> str:
@@ -37,4 +40,12 @@ def format_started_line(queued: QueuedTrack) -> str:
         title=escape_markdown(title),
         webpage_url=queued.track.webpage_url,
         name=escape_markdown(name),
+    )
+
+
+def format_skipped_line(track: Track) -> str:
+    """The reply when a track is skipped."""
+    return msg.SKIP_TRACK.format(
+        title=escape_markdown(shorten(track.title, SKIPPED_LINE_ROOM)),
+        webpage_url=track.webpage_url,
     )

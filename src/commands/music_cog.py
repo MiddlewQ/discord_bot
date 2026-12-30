@@ -9,7 +9,7 @@ from discord.ext import commands
 import src.messages as msg
 from src.commands.admission import CommandRequest, Needs, Reject, check
 from src.commands.pagination import LinePaginationView
-from src.commands.queue_text import format_queue_line
+from src.commands.queue_text import format_queue_line, format_skipped_line
 from src.commands.session_notifier import DiscordSessionNotifier
 from src.commands.time_conversion import *
 from src.player.asyncio_timer import AsyncioTimer
@@ -520,7 +520,7 @@ class MusicCog(commands.Cog):
         if track is None:
             return
 
-        await ctx.send(embed=discord.Embed(description=msg.SKIP_TRACK.format(title=track.title, webpage_url=track.webpage_url)))
+        await ctx.send(embed=discord.Embed(description=format_skipped_line(track)))
         logger.info("%s skipped '%s'", user.name, track.title)
 
 
