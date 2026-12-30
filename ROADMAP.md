@@ -9,7 +9,7 @@ what is still useful to know.
 
 ## Now
 
-Item 8, Faster starts, not started.
+Item 9, Permissions, not started.
 
 ## 1. Stable track numbers (done)
 
@@ -55,7 +55,7 @@ The folders are now named after what the bot does: `commands/`, `sources/`, `pla
 - There is no `utils/`: a helper sits next to the code that uses it, or directly in `src/` if several
   folders do.
 - `sources/audio_stream.py` hands `voice/` the running yt-dlp process. A class around it can wait until
-  item 8.
+  item 14.
 - `DiscordSessionNotifier` is in `commands/` for now, and moves on in item 10.
 - `main.py` checks for new versions and announces an upgrade with an event, so `owner_messages/` only
   tells.
@@ -82,22 +82,15 @@ made-up songs of 20 seconds that start right away: tones from FFmpeg, a differen
 - Only the bot's owner can use it, and the `!help` list leaves it out.
 - Changes to searching or streaming still need a test with a real song.
 
-## 8. Faster starts
+## 8. Faster starts (done)
 
-Less waiting before a song is heard. The times are typical ones from the log on a computer; the Pi may
-be slower.
+yt-dlp looked up every video twice, once to search and once to play it. The search's details now stay
+with the track and are used to play it. On a computer, a first song starts in about 10 seconds instead
+of 14. After a skip the next song starts in about 1 second instead of 9, on the Pi 5 too.
 
-- After a skip or a finished song (about 9 seconds of silence now): fetch the next song while the
-  current one plays, into a temporary file that is deleted after use.
-- First song (about 14 seconds now): the search already collects the video's details, and yt-dlp
-  collects them again to play it. Hand them over instead. Measure first how much this saves, because
-  part of the time may be YouTube making yt-dlp wait before it may download.
-
-So far, `voice/` only accepts audio from yt-dlp. Let it accept saved files too, for example with an
-`AudioStream` class that can be read, closed, and asked why it failed.
-
-Open question: how many songs to fetch in advance? One is simplest, but skipping twice quickly still
-means a wait.
+- The audio links in the details work for 6 hours. If the search is more than 4 hours old, or YouTube
+  refuses the links, the video is looked up again, which takes as long as before.
+- Fetching the next song's audio in advance was dropped: it would save only about 1 second per song.
 
 ## 9. Permissions
 
@@ -129,6 +122,9 @@ Tracks remember who added them since item 6. The rules go in `check()` in
   - `SongAdder` decides whether a song is playing or waiting, and the folder posts the card that fits.
 - A separate command queues a YouTube playlist.
 - A normal link in `!play` keeps adding only that one video.
+- While a song plays, look up the next one if its search details are missing or more than 4 hours old
+  (see item 8). Looking up a whole playlist at once would be slow and could make YouTube block the bot,
+  and without details every song starts slowly.
 
 Open questions:
 
@@ -173,7 +169,11 @@ Open question: should old Discord history be imported once, so the stats don't s
 ## 14. Cache
 
 Keep often-played tracks locally. They then start faster, also on the Pi's bad internet, and the bot
-depends less on yt-dlp. Item 8 already makes `voice/` accept saved files.
+depends less on yt-dlp.
+
+So far, `voice/` only accepts audio from a running process. Let it accept saved files too, for example
+with an `AudioStream` class that can be read, closed, and asked why it failed. If `player/` gets the
+audio from `sources/` and hands it to `voice/`, then `voice/` no longer needs to import `sources/`.
 
 Requirements:
 
