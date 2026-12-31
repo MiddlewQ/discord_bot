@@ -710,8 +710,17 @@ class MusicCog(commands.Cog):
 
 
     @commands.command(name="clear", aliases=["c", "bin"], help=msg.HELP_MESSAGES['clear'], usage=msg.HELP_USAGES['clear'])
-    async def clear(self, ctx):
+    async def clear(self, ctx, *args):
         if await self.admit(ctx, Needs.SAME_VOICE) is None:
+            return
+
+        # "!clear mine" would otherwise remove everyone's tracks
+        if args:
+            logger.info("Rejected !clear from %s: extra words after it", ctx.author.name)
+            await ctx.send(embed=discord.Embed(description=msg.CLEAR_FAIL_EXTRA_WORDS.format(
+                command=f"{ctx.prefix}clear",
+                own_command=f"{ctx.prefix}clearmine",
+            )))
             return
 
         if self.session.queue.is_empty:
@@ -723,6 +732,22 @@ class MusicCog(commands.Cog):
 
         await ctx.send(embed=discord.Embed(description=msg.QUEUE_CLEARED))
         logger.info("%s cleared the queue", ctx.author.name)
+
+
+    @commands.command(name="clearmine", aliases=["clearme"], help=msg.HELP_MESSAGES['clearmine'], usage=msg.HELP_USAGES['clearmine'])
+    async def clearmine(self, ctx):
+        if await self.admit(ctx, Needs.SAME_VOICE) is None:
+            return
+
+        removed = self.session.queue.remove_all_by(ctx.author.id)
+
+        if removed == 0:
+            logger.info("Rejected !clearmine from %s: added none of the queued tracks", ctx.author.name)
+            await ctx.send(embed=discord.Embed(description=msg.REMOVE_FAIL_NONE_YOURS))
+            return
+
+        await ctx.send(embed=discord.Embed(description=msg.QUEUE_CLEARED_OWN.format(number=removed)))
+        logger.info("%s cleared their own tracks: removed=%s", ctx.author.name, removed)
 
 
     @commands.command(name="stop", aliases=["disconnect"], help=msg.HELP_MESSAGES['stop'], usage=msg.HELP_USAGES['stop'])

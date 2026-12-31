@@ -178,6 +178,18 @@ def test_last_number_by_skips_the_current_track_and_other_people():
     assert queue.last_number_by(ANNA.user_id) is None
 
 
+def test_remove_all_by_keeps_the_current_track_and_other_people():
+    queue = TrackQueue()
+    for title, person in (("a", VIKTOR), ("b", VIKTOR), ("c", ANNA), ("d", VIKTOR)):
+        queue.enqueue(make_track(title), person)
+    queue.advance()  # Viktor's a is current
+
+    assert queue.remove_all_by(VIKTOR.user_id) == 2
+    assert queue.current == make_track("a")
+    assert numbers(queue) == [3]
+    assert queue.remove_all_by(VIKTOR.user_id) == 0
+
+
 def test_votes_to_remove_count_each_person_once_per_track():
     queue = TrackQueue()
     queue.enqueue(make_track("a"), VIKTOR)

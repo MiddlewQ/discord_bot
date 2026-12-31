@@ -15,6 +15,7 @@ HELP_MESSAGES = {
     "remove": "Removes a track from the queue using its number; if that track is playing, skips it. Without a number, removes the last track you added. Removing a track that someone else added takes 2 people, or an admin.",
     "forceremove": "Removes a track from the queue using its number, no matter who added it and without votes.",
     "clear": "Clears the queue and stops the current track.",
+    "clearmine": "Removes all tracks you added from the queue. The current track keeps playing.",
     "stop": "Disconnects the bot and clears the queue.",
     "status": "Displays the current audio status.",
 }
@@ -33,6 +34,7 @@ HELP_USAGES = {
     "remove": "!remove, !remove <number>",
     "forceremove": "!forceremove <number>",
     "clear": "!clear",
+    "clearmine": "!clearmine",
     "stop": "!stop",
     "status": "!status, !stat",
 }
@@ -102,6 +104,8 @@ SKIP_FAIL_NOTHING_TO_SKIP           = ":gear: There's no track playing to skip."
 QUEUE_STATUS                        = ":gear: Track Queue | {channel_name}"
 QUEUE_EMPTY                         = ":gear: Queue is empty."
 QUEUE_CLEARED                       = ":gear: Queue cleared."
+QUEUE_CLEARED_OWN                   = ":gear: Removed {number} of your tracks from the queue."
+CLEAR_FAIL_EXTRA_WORDS              = ":gear: Nothing was removed. `{command}` removes every track, `{own_command}` only yours."
 QUEUE_CURRENT                       = ":arrow_forward: `#{number}` [{title}]({webpage_url}) · {length}"
 QUEUE_NOTHING_PLAYING               = "Nothing currently playing."
 QUEUE_UP_NEXT                       = "\n**Up next**"

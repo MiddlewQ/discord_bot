@@ -119,6 +119,13 @@ class TrackQueue:
                 return self._upcoming.pop(index).track
         return None
 
+    def remove_all_by(self, user_id: int) -> int:
+        """Remove every upcoming track this person added, and return how many there were."""
+        kept = [queued for queued in self._upcoming if queued.added_by.user_id != user_id]
+        removed = len(self._upcoming) - len(kept)
+        self._upcoming = kept
+        return removed
+
     def clear(self) -> None:
         """Empty the queue but keep counting, so a number seen earlier can't mean a new track."""
         self._current = None

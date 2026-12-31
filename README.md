@@ -41,6 +41,7 @@ All command responses are sent as Discord embeds.
 | `remove` | Remove a queued track; one that someone else added takes 2 people or an admin |
 | `forceremove` | Remove any queued track right away |
 | `clear` | Clear the queue/current playback |
+| `clearmine` | Remove the queued tracks you added |
 | `stop` | Disconnect the bot |
 | `status` | Show internal playback status |
 
