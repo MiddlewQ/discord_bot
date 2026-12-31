@@ -14,6 +14,8 @@ STARTED_LINE_ROOM = 38
 MAX_NAME_LENGTH = 15
 # The "was skipped" line has fewer words around the title, so more of the title fits
 SKIPPED_LINE_ROOM = 50
+# The vote line also shows the votes and the number, and its bold title is a little wider
+VOTE_LINE_ROOM = 38
 
 
 def shorten(text: str, max_length: int) -> str:
@@ -48,4 +50,14 @@ def format_skipped_line(track: Track) -> str:
     return msg.SKIP_TRACK.format(
         title=escape_markdown(shorten(track.title, SKIPPED_LINE_ROOM)),
         webpage_url=track.webpage_url,
+    )
+
+
+def format_vote_line(queued: QueuedTrack, votes: int, needed: int) -> str:
+    """The reply when a vote to remove a track is counted. The number is what the next person has to type."""
+    return msg.REMOVE_VOTED.format(
+        votes=votes,
+        needed=needed,
+        number=queued.number,
+        title=escape_markdown(shorten(queued.track.title, VOTE_LINE_ROOM)),
     )

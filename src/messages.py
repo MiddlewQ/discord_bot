@@ -116,7 +116,7 @@ FAIL_QUEUE_EMPTY                    = ":gear: No tracks in queue."
 
 # Remove
 TRACK_REMOVED                       = ":gear: Track {number}, {title}, removed."
-REMOVE_VOTED                        = ":gear: {votes} of {needed} votes to remove **{title}**. Someone else can vote with `{command}`. `{force_command}` removes it right away."
+REMOVE_VOTED                        = ":gear: {votes}/{needed} votes to remove `#{number}` **{title}**"
 REMOVE_FAIL_NONE_YOURS              = ":gear: None of the waiting tracks were added by you."
 TRACK_FORCE_REMOVED                 = ":gear: {name} removed **{title}**, added by {added_by}."
 FORCEREMOVE_FAIL_NO_NUMBER          = ":gear: Which track? Give its number from the queue."

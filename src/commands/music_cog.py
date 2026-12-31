@@ -10,7 +10,7 @@ import src.messages as msg
 from src.commands.admission import REMOVE_VOTES, CommandRequest, Needs, Reject, check, may_remove_alone
 from src.commands.pagination import LinePaginationView
 from src.commands.permissions import is_admin
-from src.commands.queue_text import format_queue_line, format_skipped_line
+from src.commands.queue_text import format_queue_line, format_skipped_line, format_vote_line
 from src.commands.session_notifier import DiscordSessionNotifier
 from src.commands.time_conversion import *
 from src.player.asyncio_timer import AsyncioTimer
@@ -645,13 +645,7 @@ class MusicCog(commands.Cog):
             logger.info("%s voted to remove track #%s: %s of %s votes", ctx.author.name, number, votes, REMOVE_VOTES)
 
             if votes < REMOVE_VOTES:
-                await ctx.send(embed=discord.Embed(description=msg.REMOVE_VOTED.format(
-                    votes=votes,
-                    needed=REMOVE_VOTES,
-                    title=discord.utils.escape_markdown(queued.track.title),
-                    command=f"{ctx.prefix}remove {number}",
-                    force_command=f"{ctx.prefix}forceremove {number}",
-                )))
+                await ctx.send(embed=discord.Embed(description=format_vote_line(queued, votes, REMOVE_VOTES)))
                 return
 
         queue.remove_number(number)
