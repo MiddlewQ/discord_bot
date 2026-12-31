@@ -1,7 +1,7 @@
 from discord.utils import escape_markdown
 
-import src.messages as msg
-from src.commands.time_conversion import format_track_length
+import src.messages.texts as msg
+from src.messages.time_conversion import format_track_length
 from src.player.track import Track
 from src.player.track_queue import QueuedTrack
 

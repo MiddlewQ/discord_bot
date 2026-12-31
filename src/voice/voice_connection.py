@@ -8,7 +8,7 @@ from typing import Any
 
 import discord
 
-import src.messages as msg
+import src.messages.texts as msg
 from src.player.track import Track
 from src.sources.audio_stream import start_audio_stream, stop_stream_process, stream_failure
 

@@ -25,10 +25,12 @@ Each folder has one job. Put new code where its job fits. A helper sits next to 
 or directly in `src/` if several folders do.
 
 - `src/commands/`: what users type, who may do it, and which reply they get. `music_cog.py` and
-  `help_cog.py` (the commands), `admission.py` (who may run a command, and where),
-  `permissions.py` (asks Discord whether a user is an admin),
-  `session_notifier.py` (posts the session's messages in the text channel), and `queue_text.py`,
-  `pagination.py` and `time_conversion.py` (how replies look).
+  `help_cog.py` (the commands), `admission.py` (who may run a command, and where) and
+  `permissions.py` (asks Discord whether a user is an admin).
+- `src/messages/`: the messages users see in the text channel. `texts.py` (all user-facing text),
+  `queue_text.py`, `pagination.py` and `time_conversion.py` (how messages look), and
+  `session_notifier.py` (posts the session's messages). It is given the facts, and never asks the
+  player for them.
 - `src/sources/`: finds a song and fetches its audio. The only place that runs yt-dlp.
   `track_resolver.py` (YouTube search), `audio_stream.py` (the yt-dlp process that streams the audio),
   `tone_songs.py` (the made-up songs for `!testsongs`).
@@ -39,8 +41,8 @@ or directly in `src/` if several folders do.
 - `src/voice/`: gets the sound into the Discord call, through FFmpeg. `voice_connection.py`.
 - `src/owner_messages/`: direct messages to the bot's owner. It only tells; noticing that something
   happened is done elsewhere and announced with an event, like `playback_broken` and `upgraded`.
-- Directly in `src/`: `main.py`, `messages.py` (user-facing text), `logging_config.py` and
-  `version_history.py` (what was upgraded since last start).
+- Directly in `src/`: `main.py`, `logging_config.py` and `version_history.py` (what was upgraded since
+  last start).
 
 `!play` flows: `commands/music_cog.py` → `commands/admission.py` (may it run here?) →
 `sources/track_resolver.py` (find the track) → `player/player_session.py` (queue and play it) →
@@ -56,7 +58,7 @@ time.
 - **The bot's version is in `pyproject.toml`**. Raise the minor number (0.6.0 to 0.7.0) when a roadmap
   item is finished, which sends the owner a DM, and the patch number (0.6.0 to 0.6.1) for fixes in
   between, which is only logged. Run `uv lock` afterwards, and commit it as a `chore:` of its own.
-- **User-facing text goes in `src/messages.py`**, filled in with `.format()`. Delete constants
+- **User-facing text goes in `src/messages/texts.py`**, filled in with `.format()`. Delete constants
   once nothing uses them.
 - **Log lines are written where they are logged**, so the level and the text are seen together.
   Short, with no period at the end, and the user's name where it is known:

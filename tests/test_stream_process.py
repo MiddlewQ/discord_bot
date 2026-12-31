@@ -14,7 +14,7 @@ from src.sources.audio_stream import (
     DETAILS_MAX_AGE_SECONDS, describe_stream_error, start_audio_stream, start_stream_process, stop_stream_process,
 )
 from src.voice.voice_connection import DiscordVoiceConnection
-import src.messages as msg
+import src.messages.texts as msg
 
 TRACK = Track(title="Song", webpage_url="https://youtu.be/x", duration=60)
 

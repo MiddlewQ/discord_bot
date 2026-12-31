@@ -6,13 +6,13 @@ from functools import partial
 import discord
 from discord.ext import commands
 
-import src.messages as msg
+import src.messages.texts as msg
 from src.commands.admission import REMOVE_VOTES, CommandRequest, Needs, Reject, check, may_remove_alone
-from src.commands.pagination import LinePaginationView
+from src.messages.pagination import LinePaginationView
 from src.commands.permissions import is_admin
-from src.commands.queue_text import format_queue_line, format_skipped_line, format_vote_line
-from src.commands.session_notifier import DiscordSessionNotifier
-from src.commands.time_conversion import *
+from src.messages.queue_text import format_queue_line, format_skipped_line, format_vote_line
+from src.messages.session_notifier import DiscordSessionNotifier
+from src.messages.time_conversion import *
 from src.player.asyncio_timer import AsyncioTimer
 from src.player.playback_health import PlaybackHealth
 from src.player.player_session import EndReason, PlaybackState, PlayerSession

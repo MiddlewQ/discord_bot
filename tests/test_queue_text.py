@@ -1,4 +1,4 @@
-from src.commands.queue_text import (
+from src.messages.queue_text import (
     format_queue_line,
     format_skipped_line,
     format_started_line,

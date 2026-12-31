@@ -12,7 +12,7 @@ import time
 from collections.abc import Sequence
 from typing import IO
 
-import src.messages as msg
+import src.messages.texts as msg
 from src.player.player_session import PlaybackError
 from src.player.track import Track
 from src.sources.tone_songs import TONE_SONGS, tone_command

@@ -3,8 +3,8 @@ import logging
 import discord
 from discord.ext import commands
 
-import src.messages as msg
-from src.commands.queue_text import format_started_line
+import src.messages.texts as msg
+from src.messages.queue_text import format_started_line
 from src.player.player_session import EndReason
 from src.player.track import Track
 from src.player.track_queue import QueuedTrack

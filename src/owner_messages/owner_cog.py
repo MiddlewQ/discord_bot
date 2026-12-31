@@ -3,7 +3,7 @@ import logging
 import discord
 from discord.ext import commands
 
-import src.messages as msg
+import src.messages.texts as msg
 from src.owner_messages.owner_notifier import OwnerNotifier
 from src.player.playback_health import FAILED_SONGS_LIMIT
 from src.version_history import VersionChange, is_bot_patch
