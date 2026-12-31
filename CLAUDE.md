@@ -28,9 +28,9 @@ or directly in `src/` if several folders do.
   `help_cog.py` (the commands), `admission.py` (who may run a command, and where) and
   `permissions.py` (asks Discord whether a user is an admin).
 - `src/messages/`: the messages users see in the text channel. `texts.py` (all user-facing text),
-  `queue_text.py`, `pagination.py` and `time_conversion.py` (how messages look), and
-  `session_notifier.py` (posts the session's messages). It is given the facts, and never asks the
-  player for them.
+  `cards.py` (song cards, the `!queue` list and `!status`), `queue_text.py`, `pagination.py` and
+  `time_conversion.py` (how messages look), and `session_notifier.py` (posts the session's messages).
+  It is given the facts, and never asks the player for them.
 - `src/sources/`: finds a song and fetches its audio. The only place that runs yt-dlp.
   `track_resolver.py` (YouTube search), `audio_stream.py` (the yt-dlp process that streams the audio),
   `tone_songs.py` (the made-up songs for `!testsongs`).

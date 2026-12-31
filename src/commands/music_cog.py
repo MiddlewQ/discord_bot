@@ -8,11 +8,10 @@ from discord.ext import commands
 
 import src.messages.texts as msg
 from src.commands.admission import REMOVE_VOTES, CommandRequest, Needs, Reject, check, may_remove_alone
-from src.messages.pagination import LinePaginationView
 from src.commands.permissions import is_admin
-from src.messages.queue_text import format_queue_line, format_skipped_line, format_vote_line
+from src.messages.cards import now_playing_card, queue_list, queued_card, status_card, text_with_picture
+from src.messages.queue_text import format_skipped_line, format_vote_line
 from src.messages.session_notifier import DiscordSessionNotifier
-from src.messages.time_conversion import *
 from src.player.asyncio_timer import AsyncioTimer
 from src.player.playback_health import PlaybackHealth
 from src.player.player_session import EndReason, PlaybackState, PlayerSession
@@ -26,7 +25,6 @@ logger = logging.getLogger(__name__)
 
 MAX_TRACK_SECONDS = 1800
 MULTIPLAY_MAX_TRACKS = 8
-QUEUE_TRACKS_PER_PAGE = 10
 
 # Why a search can't be queued, as the reason in "Could not add <search>: <reason>"
 LOOKUP_REASONS = {
@@ -170,56 +168,7 @@ class MusicCog(commands.Cog):
             await ctx.send(embed=discord.Embed(description=reply))
         return None
 
-
-    # 3. Embed / yt-dlp helders
-    def build_queued_track_embed(self, track: Track, placement: Placement, requester):
-        """Card posted when a track is queued behind others; styled like the Now playing card."""
-        embed = discord.Embed(
-            title=track.title,
-            url=track.webpage_url,
-            color=discord.Color.blue(),
-        )
-        embed.add_field(name="Length", value=format_track_length(track.duration), inline=True)
-        # Counts the full length of the current track, not the time left in it, so it is an estimate
-        embed.add_field(name="Starts in", value=format_wait(self.session.queue.time_until(placement.position)), inline=True)
-        # The only "#" on the card, so nobody mistakes the place in line for the number !remove needs
-        embed.add_field(name=msg.CARD_NUMBER, value=f"#{placement.number}", inline=True)
-        bot_user = self.bot.user
-        icon_url = bot_user.display_avatar.url if bot_user is not None else None
-
-        embed.set_author(icon_url=icon_url, name=self.queued_card_header(placement.position))
-        if track.thumbnail:
-            embed.set_thumbnail(url=track.thumbnail)
-        embed.set_footer(icon_url=requester.display_avatar.url, text=f"requested by {str(requester).capitalize()}")
-        return embed
-
-    @staticmethod
-    def queued_card_header(position: int) -> str:
-        """Header of the Added to queue card; counts waiting tracks ahead, not the current one."""
-        ahead = position - 1
-        if ahead == 0:
-            return msg.CARD_ADDED_UP_NEXT
-        return msg.CARD_ADDED_ONE_AHEAD if ahead == 1 else msg.CARD_ADDED_MANY_AHEAD.format(ahead=ahead)
-
-    def build_now_playing_embed(self, track: Track, number: int, requester):
-        """Card posted when a requested track starts right away; styled like the Added to queue card."""
-        embed = discord.Embed(
-            title=track.title,
-            url=track.webpage_url,
-            color=discord.Color.blue(),
-        )
-        embed.add_field(name="Length", value=format_track_length(track.duration), inline=True)
-        embed.add_field(name=msg.CARD_NUMBER, value=f"#{number}", inline=True)
-        bot_user = self.bot.user
-        icon_url = bot_user.display_avatar.url if bot_user is not None else None
-
-        embed.set_author(icon_url=icon_url, name="Now playing")
-        if track.thumbnail:
-            embed.set_thumbnail(url=track.thumbnail)
-        embed.set_footer(icon_url=requester.display_avatar.url, text=f"requested by {str(requester).capitalize()}")
-        return embed
-
-    # 4. Queueing
+    # 3. Queueing
     async def enqueue_queries(self, ctx, queries: list[str], user_channel) -> tuple[int, bool]:
         """Search, queue and announce each query in turn; start playback on the first track found.
 
@@ -278,9 +227,16 @@ class MusicCog(commands.Cog):
         queue = self.session.queue
 
         if queue.current is track:
-            await ctx.send(embed=self.build_now_playing_embed(track, number, ctx.author))
+            await ctx.send(embed=now_playing_card(track, number, ctx.author, self.bot.user))
         elif (position := queue.position_of(number)) is not None:
-            await ctx.send(embed=self.build_queued_track_embed(track, Placement(number, position), ctx.author))
+            await ctx.send(embed=queued_card(
+                track,
+                number,
+                songs_ahead=position - 1,
+                wait_seconds=queue.time_until(position),
+                requester=ctx.author,
+                bot_user=self.bot.user,
+            ))
         # Otherwise it could not start, and the session already posted why
 
     async def resolve_track(self, ctx, query: str) -> Track | None:
@@ -307,7 +263,7 @@ class MusicCog(commands.Cog):
         return placement
 
 
-    # 5. Listeners
+    # 4. Listeners
     @commands.Cog.listener()
     async def on_ready(self):
         # A crash or hard kill can leave the bot shown in a voice channel without a connection
@@ -352,7 +308,7 @@ class MusicCog(commands.Cog):
         self.session.on_members_changed()
 
 
-    # 6. Commands
+    # 5. Commands
     @commands.command(name="join", aliases=['connect'], help=msg.HELP_MESSAGES['join'], usage=msg.HELP_USAGES['join'])
     async def join(self, ctx):
         if (admitted := await self.admit(ctx, Needs.CAN_CONNECT)) is None:
@@ -542,41 +498,12 @@ class MusicCog(commands.Cog):
         vc = self.get_vc(ctx.guild)
         channel_name = vc.channel.name if vc is not None and vc.channel is not None else "Not connected"
 
-        current = queue.current
-        if current is not None:
-            description = msg.QUEUE_CURRENT.format(
-                number=queue.current_number,
-                title=discord.utils.escape_markdown(current.title),
-                webpage_url=current.webpage_url,
-                length=format_track_length(current.duration),
-            )
-        else:
-            description = msg.QUEUE_NOTHING_PLAYING
-
+        current = queue.current_queued
         upcoming = queue.numbered_upcoming
-        if upcoming:
-            description += msg.QUEUE_UP_NEXT
 
-        number_of_tracks = len(upcoming) + (1 if current is not None else 0)
+        await queue_list(channel_name, current, upcoming, queue.total_duration).send(ctx)
 
-        pagination_view = LinePaginationView(
-            data={
-                "thumbnail": current.thumbnail if current is not None else None,
-                "fields": [format_queue_line(queued) for queued in upcoming],
-                "summary": msg.QUEUE_SUMMARY.format(
-                    tracks=number_of_tracks,
-                    total=format_wait(queue.total_duration),
-                ),
-            },
-            title=msg.QUEUE_STATUS.format(channel_name=channel_name),
-            description=description,
-            timeout=None,
-            sep=QUEUE_TRACKS_PER_PAGE,
-        )
-
-        await pagination_view.send(ctx)
-
-        logger.debug("Showing !queue: tracks=%s", number_of_tracks)
+        logger.debug("Showing !queue: tracks=%s", len(upcoming) + (1 if current is not None else 0))
 
 
     @commands.command(name="playing", aliases=["np"], help=msg.HELP_MESSAGES['playing'], usage=msg.HELP_USAGES['playing'])
@@ -590,14 +517,9 @@ class MusicCog(commands.Cog):
             await ctx.send(embed=discord.Embed(description=msg.FAIL_BOT_NOT_PLAYING))
             return
 
-        embed = discord.Embed(description=msg.PLAYING.format(title=track.title, webpage_url=track.webpage_url))
-        if track.thumbnail:
-            embed.set_thumbnail(url=track.thumbnail)
+        text = msg.PLAYING.format(title=track.title, webpage_url=track.webpage_url)
+        await ctx.send(embed=text_with_picture(text, track))
 
-        await ctx.send(embed=embed)
-
-        return
-        
 
     @commands.command(name="remove", aliases=["rm"], help=msg.HELP_MESSAGES['remove'], usage=msg.HELP_USAGES['remove'])
     async def remove(self, ctx, *args):
@@ -651,11 +573,8 @@ class MusicCog(commands.Cog):
         queue.remove_number(number)
         track = queued.track
 
-        embed = discord.Embed(description=msg.TRACK_REMOVED.format(title=track.title, number=number))
-
-        if track.thumbnail:
-            embed.set_thumbnail(url=track.thumbnail)
-        await ctx.send(embed=embed)
+        text = msg.TRACK_REMOVED.format(title=track.title, number=number)
+        await ctx.send(embed=text_with_picture(text, track))
 
         logger.info("%s removed track #%s", ctx.author.name, number)
 
@@ -691,14 +610,12 @@ class MusicCog(commands.Cog):
 
         queue.remove_number(number)
 
-        embed = discord.Embed(description=msg.TRACK_FORCE_REMOVED.format(
+        text = msg.TRACK_FORCE_REMOVED.format(
             name=discord.utils.escape_markdown(ctx.author.display_name),
             title=discord.utils.escape_markdown(queued.track.title),
             added_by=discord.utils.escape_markdown(queued.added_by.name),
-        ))
-        if queued.track.thumbnail:
-            embed.set_thumbnail(url=queued.track.thumbnail)
-        await ctx.send(embed=embed)
+        )
+        await ctx.send(embed=text_with_picture(text, queued.track))
 
         logger.info("%s force-removed track #%s, added by %s", ctx.author.name, number, queued.added_by.name)
 
@@ -762,32 +679,15 @@ class MusicCog(commands.Cog):
             return
 
         queue = self.session.queue
-        tracks = [track.title for track in queue.upcoming]
-
         vc = self.get_vc(ctx.guild)
-
-        voice = vc.channel.name if vc is not None and vc.is_connected() else None
         text_channel = self.bot.get_channel(self.session.text_channel_id or 0)
-        text = getattr(text_channel, "name", None)
-        is_playing = self.session.state == PlaybackState.PLAYING
-        is_paused = self.session.state == PlaybackState.PAUSED
 
-        current = queue.current
-        current_title = current.title if current is not None else None
-
-        status_description = (    
-            f"Playing: {is_playing}\n"
-            f"Paused: {is_paused}\n"
-            f"Current Track: {current_title}\n"
-            f"Queue: {', '.join(tracks)}\n"  # Join the song URLs with a comma and a space
-            f"Queue Duration: {queue.total_duration}\n"
-            f"Voice Channel: {voice}\n"
-            f"Text Channel: {text}"
-        )
-        
-        embed = discord.Embed(
-            title=":gear: Bot Status :gear:",
-            description=status_description,
-            color=discord.Color.blue()
-        )
-        await ctx.send(embed=embed)
+        await ctx.send(embed=status_card(
+            is_playing=self.session.state == PlaybackState.PLAYING,
+            is_paused=self.session.state == PlaybackState.PAUSED,
+            current=queue.current,
+            upcoming=queue.upcoming,
+            total_seconds=queue.total_duration,
+            voice_channel=vc.channel.name if vc is not None and vc.is_connected() else None,
+            text_channel=getattr(text_channel, "name", None),
+        ))
