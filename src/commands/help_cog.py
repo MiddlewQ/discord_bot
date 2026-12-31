@@ -12,7 +12,7 @@ class HelpCog(commands.Cog):
     def __init__(self, bot):
         self.bot: commands.Bot = bot
         self.text_channel_list = []
-        self.command_order = ['join', 'play', 'playing', 'multiplay', 'queue', 'pause', 'resume', 'skip', 'help', 'remove', 'clear', 'stop'] # used for ordering the help command
+        self.command_order = ['join', 'play', 'playing', 'multiplay', 'queue', 'pause', 'resume', 'skip', 'help', 'remove', 'forceremove', 'clear', 'stop'] # used for ordering the help command
 
     @commands.Cog.listener()
     async def on_ready(self):

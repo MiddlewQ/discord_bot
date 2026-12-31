@@ -13,6 +13,7 @@ HELP_MESSAGES = {
     "queue": "Displays the current queue.",
     "playing": "Displays the currently playing track.",
     "remove": "Removes a track from the queue using its number; if that track is playing, skips it. Without a number, removes the last track you added. Removing a track that someone else added takes 2 people, or an admin.",
+    "forceremove": "Removes a track from the queue using its number, no matter who added it and without votes.",
     "clear": "Clears the queue and stops the current track.",
     "stop": "Disconnects the bot and clears the queue.",
     "status": "Displays the current audio status.",
@@ -30,6 +31,7 @@ HELP_USAGES = {
     "queue": "!queue",
     "playing": "!playing",
     "remove": "!remove, !remove <number>",
+    "forceremove": "!forceremove <number>",
     "clear": "!clear",
     "stop": "!stop",
     "status": "!status, !stat",
@@ -110,8 +112,10 @@ FAIL_QUEUE_EMPTY                    = ":gear: No tracks in queue."
 
 # Remove
 TRACK_REMOVED                       = ":gear: Track {number}, {title}, removed."
-REMOVE_VOTED                        = ":gear: {votes} of {needed} votes to remove **{title}**. Someone else can vote with `{command}`."
+REMOVE_VOTED                        = ":gear: {votes} of {needed} votes to remove **{title}**. Someone else can vote with `{command}`. `{force_command}` removes it right away."
 REMOVE_FAIL_NONE_YOURS              = ":gear: None of the waiting tracks were added by you."
+TRACK_FORCE_REMOVED                 = ":gear: {name} removed **{title}**, added by {added_by}."
+FORCEREMOVE_FAIL_NO_NUMBER          = ":gear: Which track? Give its number from the queue."
 FAIL_INVALID_NUMBER                 = ":gear: No queued track has that number."
 
 # Stop

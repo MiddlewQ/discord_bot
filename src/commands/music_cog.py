@@ -650,6 +650,7 @@ class MusicCog(commands.Cog):
                     needed=REMOVE_VOTES,
                     title=discord.utils.escape_markdown(queued.track.title),
                     command=f"{ctx.prefix}remove {number}",
+                    force_command=f"{ctx.prefix}forceremove {number}",
                 )))
                 return
 
@@ -663,6 +664,49 @@ class MusicCog(commands.Cog):
         await ctx.send(embed=embed)
 
         logger.info("%s removed track #%s", ctx.author.name, number)
+
+
+    # Open to everyone: the reply names who removed whose track, so nobody can do it quietly
+    @commands.command(name="forceremove", aliases=["frm", "fremove"], help=msg.HELP_MESSAGES['forceremove'], usage=msg.HELP_USAGES['forceremove'])
+    async def forceremove(self, ctx, *args):
+        if (admitted := await self.admit(ctx, Needs.SAME_VOICE)) is None:
+            return
+
+        if not args:
+            logger.info("Rejected !forceremove from %s: no number given", ctx.author.name)
+            await ctx.send(embed=discord.Embed(description=msg.FORCEREMOVE_FAIL_NO_NUMBER))
+            return
+
+        try:
+            number = int(args[0])
+        except ValueError:
+            await ctx.send(embed=discord.Embed(description=msg.FAIL_INVALID_NUMBER))
+            return
+
+        queue = self.session.queue
+
+        if number == queue.current_number:
+            await self.skip_current(ctx, admitted.vc)
+            return
+
+        queued = queue.find_number(number)
+
+        if queued is None:
+            await ctx.send(embed=discord.Embed(description=msg.FAIL_INVALID_NUMBER))
+            return
+
+        queue.remove_number(number)
+
+        embed = discord.Embed(description=msg.TRACK_FORCE_REMOVED.format(
+            name=discord.utils.escape_markdown(ctx.author.display_name),
+            title=discord.utils.escape_markdown(queued.track.title),
+            added_by=discord.utils.escape_markdown(queued.added_by.name),
+        ))
+        if queued.track.thumbnail:
+            embed.set_thumbnail(url=queued.track.thumbnail)
+        await ctx.send(embed=embed)
+
+        logger.info("%s force-removed track #%s, added by %s", ctx.author.name, number, queued.added_by.name)
 
 
     @commands.command(name="clear", aliases=["c", "bin"], help=msg.HELP_MESSAGES['clear'], usage=msg.HELP_USAGES['clear'])

@@ -84,6 +84,7 @@ time.
   locked, and neither is `!stop` when nobody is in the bot's voice channel.
 - **Anyone may skip, but removing has rules**: a waiting track is removed by whoever added it, the bot's
   owner, someone with Manage Channels or Manage Server, or votes from two other people.
+  `!forceremove` lets anyone skip the votes, and its reply names both people.
 - **Every audio command goes through `admit()` first**, and `PlayerSession.end()` is the only way a
   session ends.
 - **Running commands hold the session's timeouts**, so the bot never leaves in the middle of one.
