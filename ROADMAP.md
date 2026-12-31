@@ -9,7 +9,7 @@ what is still useful to know.
 
 ## Now
 
-Item 9, Permissions, not started.
+Item 10, Slimmer music cog, not started.
 
 ## 1. Stable track numbers (done)
 
@@ -55,7 +55,7 @@ The folders are now named after what the bot does: `commands/`, `sources/`, `pla
 - There is no `utils/`: a helper sits next to the code that uses it, or directly in `src/` if several
   folders do.
 - `sources/audio_stream.py` hands `voice/` the running yt-dlp process. A class around it can wait until
-  item 14.
+  item 15.
 - `DiscordSessionNotifier` is in `commands/` for now, and moves on in item 10.
 - `main.py` checks for new versions and announces an upgrade with an event, so `owner_messages/` only
   tells.
@@ -92,35 +92,46 @@ of 14. After a skip the next song starts in about 1 second instead of 9, on the 
   refuses the links, the video is looked up again, which takes as long as before.
 - Fetching the next song's audio in advance was dropped: it would save only about 1 second per song.
 
-## 9. Permissions
+## 9. Permissions (done)
 
-Other bots overdo this, for example by requiring votes to skip. All existing text and voice channel
-rules still apply, except where noted.
+Everyone can still get rid of a bad song, but not remove someone else's by mistake. No setup in Discord
+is needed.
 
-- Anyone may skip. A bad song should be easy to get rid of.
-- Removing a queued track is for whoever added it, the bot owner, or a Discord admin (Manage Channels or Manage
-  Server). No setup in Discord is needed.
-- With nobody in the voice channel, `!stop` is always accepted, from any voice or text channel, and
-  replies in the channel it was typed in.
+- Anyone may skip, also with `!remove <number>` on the current track.
+- A waiting track is removed right away by whoever added it, the bot's owner, or someone with Manage
+  Channels or Manage Server. Anyone else needs a second person to type the same `!remove`.
+- `!forceremove <number>` skips the votes and is open to everyone. Its reply names both people.
+- `!clear` stays open to everyone. `!clearmine` removes only the waiting tracks the user added.
+- With nobody in the voice channel, `!stop` works from any text channel in the server.
+- Numbers keep counting when the queue runs empty. Restarting at 1 would make old cards in the chat
+  point at the wrong song.
 
-Tracks remember who added them since item 6. The rules go in `check()` in
-`src/commands/admission.py`, which already receives `author_id`.
+## 10. Slimmer music cog
 
-## 10. Playlists
+`music_cog.py` does too many jobs. Move them to where they belong, so that the cog is only the commands.
+Nothing changes for users.
 
-- First step: move the steps for adding songs (search, join, queue, start) out of `MusicCog` into a
-  `SongAdder` in `src/player/`. Playlists need the same steps, and there they can be tested, for example
-  with a `!stop` during a search. Simple commands like `!pause` stay as they are.
+- Move the steps for adding songs (search, join, queue, start) into a `SongAdder` in `src/player/`.
+  There they can be tested, for example with a `!stop` during a search, and playlists need the same
+  steps. Simple commands like `!pause` stay as they are.
 - `LookupFailure` has to move to `src/player/` with it, because `src/player/` must not import the yt-dlp
   code it sits next to now.
 - Joining the voice channel (`ensure_voice_client()` in `MusicCog`) moves to `src/voice/`.
 - Then a new folder, `channel_messages/`, for how the bot's messages in the text channel look. It gets
-  the cards (now in `MusicCog`), `queue_text.py`, `pagination.py` and `DiscordSessionNotifier`.
+  the cards (now in `MusicCog`), `queue_text.py`, `pagination.py`, `time_conversion.py` and
+  `DiscordSessionNotifier`.
   - Commands decide which message to send, and this folder builds and sends it. Short replies like
     "Paused." go through a small `reply()` helper there. The wording stays in `messages.py`.
   - Cards are given finished facts, like the wait in seconds, and don't read the session themselves.
   - `SongAdder` decides whether a song is playing or waiting, and the folder posts the card that fits.
-- A separate command queues a YouTube playlist.
+- `admission.py` and `permissions.py` stay in `commands/`. So does `admit()`, unless a second cog needs
+  it.
+
+## 11. Playlists
+
+- A separate command queues a YouTube playlist, with the `SongAdder` from item 10.
+- Post one card for the whole playlist. Discord allows about 5 messages in 5 seconds per channel, so one
+  card per song would hold up every other reply.
 - A normal link in `!play` keeps adding only that one video.
 - While a song plays, look up the next one if its search details are missing or more than 4 hours old
   (see item 8). Looking up a whole playlist at once would be slow and could make YouTube block the bot,
@@ -132,24 +143,25 @@ Open questions:
 - Test how `!play` handles a pure playlist link; so far only the no-playlist options have been
   confirmed, not real behaviour.
 
-## 11. Auto-pause
+## 12. Auto-pause
 
 Pause when the last person leaves, resume when someone joins.
 
 Open question: how does this combine with the no-humans timeout? For example, pause first and leave
 later.
 
-## 12. Several servers at once
+## 13. Several servers at once
 
 The bot has one `PlayerSession`, so it can only be active in one server.
 
 - One session per server. One bot process can serve many servers, so spawning separate bots isn't
   needed.
+- `MusicCog` creates the one session and its helpers now. Move that out of the cog as part of this.
 - Needed before per-server stats.
 
 Open question: should logs (not stats) be kept per server?
 
-## 13. Stats that survive restarts
+## 14. Stats that survive restarts
 
 Fun numbers on what gets played, kept across restarts.
 
@@ -166,7 +178,7 @@ Genre and "non-songs" need outside metadata or some analysis, so they can come l
 
 Open question: should old Discord history be imported once, so the stats don't start from zero?
 
-## 14. Cache
+## 15. Cache
 
 Keep often-played tracks locally. They then start faster, also on the Pi's bad internet, and the bot
 depends less on yt-dlp.
@@ -188,7 +200,7 @@ Requirements:
 6. Document it clearly in the README, since it can affect users a lot.
 7. Warn when space runs low, through the owner messages in item 4.
 
-## 15. Other providers
+## 16. Other providers
 
 YouTube has almost everything, but not quite.
 
@@ -200,7 +212,7 @@ YouTube has almost everything, but not quite.
 - Spotify audio can't be streamed. Bots that "play Spotify" search YouTube for the title, which is
   where the covers come from.
 
-## 16. Tell the owner about new versions
+## 17. Tell the owner about new versions
 
 People who run the bot don't always follow the project, and could miss a security fix.
 
@@ -208,7 +220,7 @@ People who run the bot don't always follow the project, and could miss a securit
 - Only tell, never update by itself: a mistake in a new version would otherwise reach every bot.
 - Needs versions to be published on GitHub, for example as releases.
 
-## 17. README
+## 18. README
 
 List all features and settings. Also fix "both is available" in Notes.
 
