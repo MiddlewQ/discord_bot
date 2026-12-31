@@ -12,7 +12,7 @@ HELP_MESSAGES = {
     "skip": "Skips the current track.",
     "queue": "Displays the current queue.",
     "playing": "Displays the currently playing track.",
-    "remove": "Removes a track from the queue using its number; if that track is playing, skips it. Without a number, removes the last queued track.",
+    "remove": "Removes a track from the queue using its number; if that track is playing, skips it. Without a number, removes the last track you added. Removing a track that someone else added takes 2 people, or an admin.",
     "clear": "Clears the queue and stops the current track.",
     "stop": "Disconnects the bot and clears the queue.",
     "status": "Displays the current audio status.",
@@ -110,6 +110,8 @@ FAIL_QUEUE_EMPTY                    = ":gear: No tracks in queue."
 
 # Remove
 TRACK_REMOVED                       = ":gear: Track {number}, {title}, removed."
+REMOVE_VOTED                        = ":gear: {votes} of {needed} votes to remove **{title}**. Someone else can vote with `{command}`."
+REMOVE_FAIL_NONE_YOURS              = ":gear: None of the waiting tracks were added by you."
 FAIL_INVALID_NUMBER                 = ":gear: No queued track has that number."
 
 # Stop

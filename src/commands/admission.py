@@ -5,6 +5,9 @@ from enum import StrEnum, auto
 
 from src.player.player_session import PlaybackState
 
+# How many people must ask for it before a track that none of them added is removed
+REMOVE_VOTES = 2
+
 
 class Needs(StrEnum):
     SESSION_CHANNEL = auto()  # queue, playing, status: only the text channel rule
@@ -73,3 +76,11 @@ def check(request: CommandRequest) -> Reject | None:
     if busy and request.user_voice_channel_id != request.bot_voice_channel_id:
         return Reject.BOT_BUSY_ELSEWHERE
     return None
+
+
+def may_remove_alone(author_id: int, added_by_id: int, is_admin: bool) -> bool:
+    """Whether someone may remove a waiting track without votes: their own, or any track if they are an admin.
+
+    Not part of check(), which runs before the command has worked out which track is meant.
+    """
+    return is_admin or author_id == added_by_id

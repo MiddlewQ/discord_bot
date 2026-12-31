@@ -40,6 +40,8 @@ class TrackQueue:
         self._current: QueuedTrack | None = None
         self._upcoming: list[QueuedTrack] = []
         self._last_number = 0
+        # Who voted to remove a track, as user ids per track number
+        self._remove_votes: dict[int, set[int]] = {}
 
     @property
     def current(self) -> Track | None:
@@ -90,6 +92,26 @@ class TrackQueue:
                 return position
         return None
 
+    def find_number(self, number: int) -> QueuedTrack | None:
+        """The upcoming track with this number, or None if there is none."""
+        for queued in self._upcoming:
+            if queued.number == number:
+                return queued
+        return None
+
+    def last_number_by(self, user_id: int) -> int | None:
+        """The number of the last upcoming track this person added, or None if there is none."""
+        for queued in reversed(self._upcoming):
+            if queued.added_by.user_id == user_id:
+                return queued.number
+        return None
+
+    def vote_to_remove(self, number: int, user_id: int) -> int:
+        """Count this person's vote to remove a track, and return how many people have voted for it."""
+        voters = self._remove_votes.setdefault(number, set())
+        voters.add(user_id)
+        return len(voters)
+
     def remove_number(self, number: int) -> Track | None:
         """Remove and return the upcoming track with this number, or None if there is none."""
         for index, queued in enumerate(self._upcoming):
@@ -101,6 +123,7 @@ class TrackQueue:
         """Empty the queue but keep counting, so a number seen earlier can't mean a new track."""
         self._current = None
         self._upcoming.clear()
+        self._remove_votes.clear()
 
     def reset(self) -> None:
         """Empty the queue and restart numbers at 1, for a new session."""

@@ -1,6 +1,6 @@
 import pytest
 
-from src.commands.admission import CommandRequest, Needs, Reject, check
+from src.commands.admission import CommandRequest, Needs, Reject, check, may_remove_alone
 from src.player.player_session import PlaybackState
 
 SESSION_TEXT = 10
@@ -90,3 +90,12 @@ def request(
 ])
 def test_check(case, expected):
     assert check(case) == expected
+
+
+@pytest.mark.parametrize("author_id, added_by_id, is_admin, expected", [
+    (1, 1, False, True),
+    (1, 2, False, False),
+    (1, 2, True, True),
+])
+def test_may_remove_alone(author_id, added_by_id, is_admin, expected):
+    assert may_remove_alone(author_id, added_by_id, is_admin) == expected

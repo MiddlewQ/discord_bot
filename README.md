@@ -38,7 +38,7 @@ All command responses are sent as Discord embeds.
 | `skip` | Skip the current track |
 | `queue` | Show the current queue |
 | `playing` | Show the currently playing track |
-| `remove` | Remove a queued track |
+| `remove` | Remove a queued track; one that someone else added takes 2 people or an admin |
 | `clear` | Clear the queue/current playback |
 | `stop` | Disconnect the bot |
 | `status` | Show internal playback status |

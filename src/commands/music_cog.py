@@ -7,8 +7,9 @@ import discord
 from discord.ext import commands
 
 import src.messages as msg
-from src.commands.admission import CommandRequest, Needs, Reject, check
+from src.commands.admission import REMOVE_VOTES, CommandRequest, Needs, Reject, check, may_remove_alone
 from src.commands.pagination import LinePaginationView
+from src.commands.permissions import is_admin
 from src.commands.queue_text import format_queue_line, format_skipped_line
 from src.commands.session_notifier import DiscordSessionNotifier
 from src.commands.time_conversion import *
@@ -623,14 +624,37 @@ class MusicCog(commands.Cog):
             await ctx.send(embed=discord.Embed(description=msg.FAIL_QUEUE_EMPTY))
             return
 
+        # Asked before finding the track: it can take a moment, and the queue may move on meanwhile
+        author_is_admin = await is_admin(ctx)
+
         if number is None:
-            number = queue.numbered_upcoming[-1].number
+            number = queue.last_number_by(ctx.author.id)
+            if number is None:
+                logger.info("Rejected !remove from %s: added none of the queued tracks", ctx.author.name)
+                await ctx.send(embed=discord.Embed(description=msg.REMOVE_FAIL_NONE_YOURS))
+                return
 
-        track = queue.remove_number(number)
+        queued = queue.find_number(number)
 
-        if track is None:
+        if queued is None:
             await ctx.send(embed=discord.Embed(description=msg.FAIL_INVALID_NUMBER))
             return
+
+        if not may_remove_alone(ctx.author.id, queued.added_by.user_id, author_is_admin):
+            votes = queue.vote_to_remove(number, ctx.author.id)
+            logger.info("%s voted to remove track #%s: %s of %s votes", ctx.author.name, number, votes, REMOVE_VOTES)
+
+            if votes < REMOVE_VOTES:
+                await ctx.send(embed=discord.Embed(description=msg.REMOVE_VOTED.format(
+                    votes=votes,
+                    needed=REMOVE_VOTES,
+                    title=discord.utils.escape_markdown(queued.track.title),
+                    command=f"{ctx.prefix}remove {number}",
+                )))
+                return
+
+        queue.remove_number(number)
+        track = queued.track
 
         embed = discord.Embed(description=msg.TRACK_REMOVED.format(title=track.title, number=number))
 

@@ -155,6 +155,50 @@ def test_remove_number_without_a_match_returns_none():
     assert numbers(queue) == [2]
 
 
+def test_find_number_only_finds_waiting_tracks():
+    queue = TrackQueue()
+    queue.enqueue(make_track("a"), VIKTOR)
+    queue.enqueue(make_track("b"), ANNA)
+    queue.advance()  # a is current
+
+    assert queue.find_number(2) == QueuedTrack(2, make_track("b"), ANNA)
+    assert queue.find_number(1) is None
+    assert queue.find_number(3) is None
+
+
+def test_last_number_by_skips_the_current_track_and_other_people():
+    queue = TrackQueue()
+    for title, person in (("a", ANNA), ("b", VIKTOR), ("c", VIKTOR), ("d", ANNA)):
+        queue.enqueue(make_track(title), person)
+    queue.advance()  # Anna's a is current
+
+    assert queue.last_number_by(VIKTOR.user_id) == 3
+    assert queue.last_number_by(ANNA.user_id) == 4
+    queue.remove_number(4)
+    assert queue.last_number_by(ANNA.user_id) is None
+
+
+def test_votes_to_remove_count_each_person_once_per_track():
+    queue = TrackQueue()
+    queue.enqueue(make_track("a"), VIKTOR)
+    queue.enqueue(make_track("b"), VIKTOR)
+
+    assert queue.vote_to_remove(1, user_id=5) == 1
+    assert queue.vote_to_remove(1, user_id=5) == 1
+    assert queue.vote_to_remove(2, user_id=6) == 1
+    assert queue.vote_to_remove(1, user_id=6) == 2
+
+
+def test_votes_to_remove_do_not_carry_over_to_the_next_session():
+    queue = TrackQueue()
+    queue.enqueue(make_track("a"), VIKTOR)
+    queue.vote_to_remove(1, user_id=5)
+    queue.reset()
+    queue.enqueue(make_track("b"), VIKTOR)
+
+    assert queue.vote_to_remove(1, user_id=6) == 1
+
+
 def test_position_of_follows_the_track_as_the_queue_moves():
     queue = TrackQueue()
     for title in ("a", "b", "c"):

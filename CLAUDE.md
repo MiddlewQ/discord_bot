@@ -26,6 +26,7 @@ or directly in `src/` if several folders do.
 
 - `src/commands/`: what users type, who may do it, and which reply they get. `music_cog.py` and
   `help_cog.py` (the commands), `admission.py` (who may run a command, and where),
+  `permissions.py` (asks Discord whether a user is an admin),
   `session_notifier.py` (posts the session's messages in the text channel), and `queue_text.py`,
   `pagination.py` and `time_conversion.py` (how replies look).
 - `src/sources/`: finds a song and fetches its audio. The only place that runs yt-dlp.
@@ -81,6 +82,8 @@ time.
 - **Quiet outside the session**: while connected, the bot only accepts commands from the session
   text channel and ignores others silently. Unknown commands get no reply either. `!help` is never
   locked, and neither is `!stop` when nobody is in the bot's voice channel.
+- **Anyone may skip, but removing has rules**: a waiting track is removed by whoever added it, the bot's
+  owner, someone with Manage Channels or Manage Server, or votes from two other people.
 - **Every audio command goes through `admit()` first**, and `PlayerSession.end()` is the only way a
   session ends.
 - **Running commands hold the session's timeouts**, so the bot never leaves in the middle of one.
