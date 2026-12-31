@@ -7,3 +7,6 @@ data/
 # AI
 .claude/worktrees/
 .claude/settings.local.json
+
+# Other projects
+.repo_scout
