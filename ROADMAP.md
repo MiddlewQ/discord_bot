@@ -108,28 +108,38 @@ is needed.
 
 ## 10. Slimmer music cog
 
-`music_cog.py` does too many jobs. Move them to where they belong, so that the cog is only the commands.
-Nothing changes for users.
+`music_cog.py` does too many jobs. Afterwards `commands/` only holds the ways in from Discord, and who
+may use them. A command checks the request, makes one call to the part that does the work, and shows
+the result. Nothing changes for users.
 
-- Move the steps for adding songs (search, join, queue, start) into a `SongAdder` in `src/player/`.
-  There they can be tested, for example with a `!stop` during a search, and playlists need the same
-  steps. Simple commands like `!pause` stay as they are.
-- `LookupFailure` has to move to `src/player/` with it, because `src/player/` must not import the yt-dlp
-  code it sits next to now.
-- Joining the voice channel (`ensure_voice_client()` in `MusicCog`) moves to `src/voice/`.
-- Then a new folder, `channel_messages/`, for how the bot's messages in the text channel look. It gets
-  the cards (now in `MusicCog`), `queue_text.py`, `pagination.py`, `time_conversion.py` and
-  `DiscordSessionNotifier`.
-  - Commands decide which message to send, and this folder builds and sends it. Short replies like
-    "Paused." go through a small `reply()` helper there. The wording stays in `messages.py`.
-  - Cards are given finished facts, like the wait in seconds, and don't read the session themselves.
-  - `SongAdder` decides whether a song is playing or waiting, and the folder posts the card that fits.
-- `admission.py` and `permissions.py` stay in `commands/`. So does `admit()`, unless a second cog needs
-  it.
+Build it in three rounds. The bot works after each one, so it is fine to stop in between.
+
+1. **What users see** moves to a new folder, `messages/`: the cards, the `!queue`, `!playing` and
+   `!status` messages, `queue_text.py`, `pagination.py`, `time_conversion.py` and
+   `DiscordSessionNotifier`. `src/messages.py` moves in as `texts.py`.
+   - The folder is given finished facts, like the wait in seconds, and never asks the player for them.
+   - Fixed texts like "Paused." all go through one `reply()` helper. A message only gets its own
+     function if there is something to build.
+2. **Removing songs**: the rules behind `!skip`, `!remove` and `!forceremove` move to `player/`, next to
+   the queue and its votes. They return what happened, like removed or needs another vote.
+3. **Adding songs**: the player gets one `add()` for one song. It asks for the search, joins if needed,
+   queues the song and starts it if nothing is playing, and returns what happened.
+   - `!play` calls it once, `!multiplay` once per song. `!testsongs` skips the search.
+   - It can then be tested, for example with a `!stop` during a search.
+   - `LookupFailure` moves to `player/`, because `player/` must not import the yt-dlp code it sits next
+     to now. Joining the voice channel (`ensure_voice_client()`) moves to `voice/`.
+   - `main.py` creates the player and the search, instead of `MusicCog`.
+
+`admit()`, the listeners, `admission.py` and `permissions.py` stay in `commands/`, and so do simple
+commands like `!pause`.
+
+Open question: two likely timing bugs, found by reading the code. `!join` while a `!play` is still
+connecting may use a half-connected voice client, and a `!stop` while the bot moves to another channel
+may leave the session with a dead connection. Fix them here or later?
 
 ## 11. Playlists
 
-- A separate command queues a YouTube playlist, with the `SongAdder` from item 10.
+- A separate command queues a YouTube playlist, built on the player's `add()` from item 10.
 - Post one card for the whole playlist. Discord allows about 5 messages in 5 seconds per channel, so one
   card per song would hold up every other reply.
 - A normal link in `!play` keeps adding only that one video.
@@ -156,7 +166,7 @@ The bot has one `PlayerSession`, so it can only be active in one server.
 
 - One session per server. One bot process can serve many servers, so spawning separate bots isn't
   needed.
-- `MusicCog` creates the one session and its helpers now. Move that out of the cog as part of this.
+- After item 10, `main.py` creates the one session and its helpers. Create them per server instead.
 - Needed before per-server stats.
 
 Open question: should logs (not stats) be kept per server?
