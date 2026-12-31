@@ -11,6 +11,7 @@ from src.commands.admission import REMOVE_VOTES, CommandRequest, Needs, Reject, 
 from src.commands.permissions import is_admin
 from src.messages.cards import now_playing_card, queue_list, queued_card, status_card, text_with_picture
 from src.messages.queue_text import format_skipped_line, format_vote_line
+from src.messages.reply import reply
 from src.messages.session_notifier import DiscordSessionNotifier
 from src.player.asyncio_timer import AsyncioTimer
 from src.player.playback_health import PlaybackHealth
@@ -126,7 +127,7 @@ class MusicCog(commands.Cog):
             vc = await self.ensure_voice_client(channel)
         except Exception:
             logger.exception("Failed to connect or move to voice channel")
-            await ctx.send(embed=discord.Embed(description=msg.FAIL_BOT_CONNECT_TO_VOICE_CHANNEL))
+            await reply(ctx, msg.FAIL_BOT_CONNECT_TO_VOICE_CHANNEL)
             return False
 
         self.session.attach(DiscordVoiceConnection(vc), ctx.channel.id)
@@ -164,8 +165,8 @@ class MusicCog(commands.Cog):
         )
 
         if reject in REJECT_REPLIES:
-            reply = REJECT_REPLIES[reject].format(channel=bot_channel.name if bot_channel is not None else "another channel")
-            await ctx.send(embed=discord.Embed(description=reply))
+            text = REJECT_REPLIES[reject].format(channel=bot_channel.name if bot_channel is not None else "another channel")
+            await reply(ctx, text)
         return None
 
     # 3. Queueing
@@ -251,10 +252,10 @@ class MusicCog(commands.Cog):
             self.health.song_failed(query)
 
         reason = LOOKUP_REASONS[result].format(minutes=self.resolver.max_seconds // 60)
-        await ctx.send(embed=discord.Embed(description=msg.PLAY_FAIL_TRACK.format(
+        await reply(ctx, msg.PLAY_FAIL_TRACK.format(
             query=discord.utils.escape_markdown(query),
             reason=reason,
-        )))
+        ))
         return None
 
     def queue_track(self, track: Track, author: discord.Member) -> Placement:
@@ -322,7 +323,7 @@ class MusicCog(commands.Cog):
         if vc is not None:
             if vc.channel == user_channel:
                 self.session.on_members_changed()  # restarts the IDLE timeout when idle
-                await ctx.send(embed=discord.Embed(description=msg.JOIN_FAIL_SAME_CHANNEL))
+                await reply(ctx, msg.JOIN_FAIL_SAME_CHANNEL)
                 logger.info("Rejected !join from %s: already in '%s'", user.name, vc.channel.name)
                 return
 
@@ -334,10 +335,10 @@ class MusicCog(commands.Cog):
             return
 
         if old_channel_name is None:
-            await ctx.send(embed=discord.Embed(description=msg.BOT_CHANNEL_CONNECTED.format(channel=user_channel.name)))
+            await reply(ctx, msg.BOT_CHANNEL_CONNECTED.format(channel=user_channel.name))
             logger.info("%s connected the bot to '%s'", user.name, user_channel.name)
         else: 
-            await ctx.send(embed=discord.Embed(description=msg.BOT_CHANNEL_MOVED.format(channel=user_channel.name)))
+            await reply(ctx, msg.BOT_CHANNEL_MOVED.format(channel=user_channel.name))
             logger.info("%s moved the bot from '%s' to '%s'", user.name, old_channel_name, user_channel.name)
 
 
@@ -348,7 +349,7 @@ class MusicCog(commands.Cog):
 
         if not args:
             logger.info("Rejected !play from %s: no song given", ctx.author.name)
-            await ctx.send(embed=discord.Embed(description=msg.PLAY_FAIL_NO_ARGS))
+            await reply(ctx, msg.PLAY_FAIL_NO_ARGS)
             return
 
         await self.enqueue_queries(ctx, [" ".join(args)], admitted.user_channel)
@@ -361,7 +362,7 @@ class MusicCog(commands.Cog):
 
         if not args:
             logger.info("Rejected !multiplay from %s: no songs given", ctx.author.name)
-            await ctx.send(embed=discord.Embed(description=msg.PLAY_FAIL_NO_ARGS))
+            await reply(ctx, msg.PLAY_FAIL_NO_ARGS)
             return 
 
         searches = [
@@ -371,11 +372,11 @@ class MusicCog(commands.Cog):
         ]
         
         if not searches:
-            await ctx.send(embed=discord.Embed(description=msg.PLAY_FAIL_NO_ARGS))
+            await reply(ctx, msg.PLAY_FAIL_NO_ARGS)
             return 
 
         if len(searches) > MULTIPLAY_MAX_TRACKS:
-            await ctx.send(embed=discord.Embed(description=msg.MULTIPLAY_MAX_TRACKS.format(number=MULTIPLAY_MAX_TRACKS)))
+            await reply(ctx, msg.MULTIPLAY_MAX_TRACKS.format(number=MULTIPLAY_MAX_TRACKS))
             searches = searches[:MULTIPLAY_MAX_TRACKS]
 
         added, stopped = await self.enqueue_queries(ctx, searches, admitted.user_channel)
@@ -383,7 +384,7 @@ class MusicCog(commands.Cog):
         # Only summarise when a search failed; every success already has its own line,
         # and an early stop was already announced (stop, disconnect or connection error)
         if added < len(searches) and not stopped:
-            await ctx.send(embed=discord.Embed(description=msg.MULTIPLAY_SUMMARY.format(added=added, requested=len(searches))))
+            await reply(ctx, msg.MULTIPLAY_SUMMARY.format(added=added, requested=len(searches)))
 
         logger.info("%s added %s of %s tracks", ctx.author.name, added, len(searches))
 
@@ -419,18 +420,18 @@ class MusicCog(commands.Cog):
         state = self.session.state
 
         if state in (PlaybackState.IDLE, PlaybackState.STARTING):
-            await ctx.send(embed=discord.Embed(description=msg.FAIL_BOT_NOT_PLAYING))
+            await reply(ctx, msg.FAIL_BOT_NOT_PLAYING)
             logger.info("Rejected !pause from %s: nothing is playing", user.name)
             return 
 
         if state == PlaybackState.PAUSED:
-            await ctx.send(embed=discord.Embed(description=msg.FAIL_BOT_ALREADY_PAUSED))
+            await reply(ctx, msg.FAIL_BOT_ALREADY_PAUSED)
             logger.info("Rejected !pause from %s: already paused", user.name)
             return 
         
         self.session.pause()
 
-        await ctx.send(embed=discord.Embed(description=msg.PAUSED))
+        await reply(ctx, msg.PAUSED)
         logger.info("%s paused", user.name)
 
 
@@ -442,18 +443,18 @@ class MusicCog(commands.Cog):
         state = self.session.state
 
         if state == PlaybackState.PLAYING:
-            await ctx.send(embed=discord.Embed(description=msg.FAIL_BOT_ALREADY_PLAYING))
+            await reply(ctx, msg.FAIL_BOT_ALREADY_PLAYING)
             logger.info("Rejected !resume from %s: already playing", ctx.author.name)
             return
 
         if state != PlaybackState.PAUSED:
-            await ctx.send(embed=discord.Embed(description=msg.FAIL_BOT_NOT_PAUSED))
+            await reply(ctx, msg.FAIL_BOT_NOT_PAUSED)
             logger.info("Rejected !resume from %s: nothing is paused", ctx.author.name)
             return 
 
         self.session.resume()
 
-        await ctx.send(embed=discord.Embed(description=msg.RESUMED))
+        await reply(ctx, msg.RESUMED)
         logger.info("%s resumed", ctx.author.name)
 
 
@@ -471,7 +472,7 @@ class MusicCog(commands.Cog):
         skippable = (PlaybackState.PLAYING, PlaybackState.PAUSED, PlaybackState.STARTING)
         if self.session.state not in skippable or self.session.queue.current is None:
             logger.info("Rejected !skip from %s in '%s': nothing is playing", user.name, vc.channel.name)
-            await ctx.send(embed=discord.Embed(description=msg.SKIP_FAIL_NOTHING_TO_SKIP))
+            await reply(ctx, msg.SKIP_FAIL_NOTHING_TO_SKIP)
             return
 
         track = self.session.skip()
@@ -479,7 +480,7 @@ class MusicCog(commands.Cog):
             return
 
         # Silent like the "Started playing" line that follows: Discord only groups the two if both are
-        await ctx.send(embed=discord.Embed(description=format_skipped_line(track)), silent=True)
+        await reply(ctx, format_skipped_line(track), silent=True)
         logger.info("%s skipped '%s'", user.name, track.title)
 
 
@@ -491,7 +492,7 @@ class MusicCog(commands.Cog):
         queue = self.session.queue
 
         if queue.is_empty:
-            await ctx.send(embed=discord.Embed(description=msg.QUEUE_EMPTY))
+            await reply(ctx, msg.QUEUE_EMPTY)
             logger.debug("Showing !queue: tracks=0")
             return
 
@@ -514,7 +515,7 @@ class MusicCog(commands.Cog):
         track = self.session.queue.current
 
         if track is None:
-            await ctx.send(embed=discord.Embed(description=msg.FAIL_BOT_NOT_PLAYING))
+            await reply(ctx, msg.FAIL_BOT_NOT_PLAYING)
             return
 
         text = msg.PLAYING.format(title=track.title, webpage_url=track.webpage_url)
@@ -533,7 +534,7 @@ class MusicCog(commands.Cog):
             try:
                 number = int(args[0])
             except ValueError:
-                await ctx.send(embed=discord.Embed(description=msg.FAIL_INVALID_NUMBER))
+                await reply(ctx, msg.FAIL_INVALID_NUMBER)
                 return
 
             # Checked before the empty queue, because the current track may be the only one left
@@ -543,7 +544,7 @@ class MusicCog(commands.Cog):
 
         if not queue.upcoming:
             logger.info("Rejected !remove from %s: the queue is empty", ctx.author.name)
-            await ctx.send(embed=discord.Embed(description=msg.FAIL_QUEUE_EMPTY))
+            await reply(ctx, msg.FAIL_QUEUE_EMPTY)
             return
 
         # Asked before finding the track: it can take a moment, and the queue may move on meanwhile
@@ -553,13 +554,13 @@ class MusicCog(commands.Cog):
             number = queue.last_number_by(ctx.author.id)
             if number is None:
                 logger.info("Rejected !remove from %s: added none of the queued tracks", ctx.author.name)
-                await ctx.send(embed=discord.Embed(description=msg.REMOVE_FAIL_NONE_YOURS))
+                await reply(ctx, msg.REMOVE_FAIL_NONE_YOURS)
                 return
 
         queued = queue.find_number(number)
 
         if queued is None:
-            await ctx.send(embed=discord.Embed(description=msg.FAIL_INVALID_NUMBER))
+            await reply(ctx, msg.FAIL_INVALID_NUMBER)
             return
 
         if not may_remove_alone(ctx.author.id, queued.added_by.user_id, author_is_admin):
@@ -567,7 +568,7 @@ class MusicCog(commands.Cog):
             logger.info("%s voted to remove track #%s: %s of %s votes", ctx.author.name, number, votes, REMOVE_VOTES)
 
             if votes < REMOVE_VOTES:
-                await ctx.send(embed=discord.Embed(description=format_vote_line(queued, votes, REMOVE_VOTES)))
+                await reply(ctx, format_vote_line(queued, votes, REMOVE_VOTES))
                 return
 
         queue.remove_number(number)
@@ -587,13 +588,13 @@ class MusicCog(commands.Cog):
 
         if not args:
             logger.info("Rejected !forceremove from %s: no number given", ctx.author.name)
-            await ctx.send(embed=discord.Embed(description=msg.FORCEREMOVE_FAIL_NO_NUMBER))
+            await reply(ctx, msg.FORCEREMOVE_FAIL_NO_NUMBER)
             return
 
         try:
             number = int(args[0])
         except ValueError:
-            await ctx.send(embed=discord.Embed(description=msg.FAIL_INVALID_NUMBER))
+            await reply(ctx, msg.FAIL_INVALID_NUMBER)
             return
 
         queue = self.session.queue
@@ -605,7 +606,7 @@ class MusicCog(commands.Cog):
         queued = queue.find_number(number)
 
         if queued is None:
-            await ctx.send(embed=discord.Embed(description=msg.FAIL_INVALID_NUMBER))
+            await reply(ctx, msg.FAIL_INVALID_NUMBER)
             return
 
         queue.remove_number(number)
@@ -628,20 +629,20 @@ class MusicCog(commands.Cog):
         # "!clear mine" would otherwise remove everyone's tracks
         if args:
             logger.info("Rejected !clear from %s: extra words after it", ctx.author.name)
-            await ctx.send(embed=discord.Embed(description=msg.CLEAR_FAIL_EXTRA_WORDS.format(
+            await reply(ctx, msg.CLEAR_FAIL_EXTRA_WORDS.format(
                 command=f"{ctx.prefix}clear",
                 own_command=f"{ctx.prefix}clearmine",
-            )))
+            ))
             return
 
         if self.session.queue.is_empty:
-            await ctx.send(embed=discord.Embed(description=msg.QUEUE_EMPTY))
+            await reply(ctx, msg.QUEUE_EMPTY)
             logger.info("Rejected !clear from %s: the queue is empty", ctx.author.name)
             return
 
         self.session.clear()
 
-        await ctx.send(embed=discord.Embed(description=msg.QUEUE_CLEARED))
+        await reply(ctx, msg.QUEUE_CLEARED)
         logger.info("%s cleared the queue", ctx.author.name)
 
 
@@ -654,10 +655,10 @@ class MusicCog(commands.Cog):
 
         if removed == 0:
             logger.info("Rejected !clearmine from %s: added none of the queued tracks", ctx.author.name)
-            await ctx.send(embed=discord.Embed(description=msg.REMOVE_FAIL_NONE_YOURS))
+            await reply(ctx, msg.REMOVE_FAIL_NONE_YOURS)
             return
 
-        await ctx.send(embed=discord.Embed(description=msg.QUEUE_CLEARED_OWN.format(number=removed)))
+        await reply(ctx, msg.QUEUE_CLEARED_OWN.format(number=removed))
         logger.info("%s cleared their own tracks: removed=%s", ctx.author.name, removed)
 
 
