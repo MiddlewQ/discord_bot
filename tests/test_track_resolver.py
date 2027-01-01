@@ -31,8 +31,54 @@ def resolve(query: str, answer=None, error: Exception | None = None):
 def test_search_text_becomes_a_youtube_search_and_takes_the_first_result():
     result, asked = resolve("silver scrapes", {"entries": [entry("First"), entry("Second")]})
 
-    assert asked == ["ytsearch1:silver scrapes"]
+    assert asked == ["ytsearch5:silver scrapes"]
     assert result == Track(title="First", webpage_url="https://www.youtube.com/watch?v=abc", duration=200)
+
+
+def listed(url: str, ie_key: str = "Youtube") -> dict:
+    """A search result as yt-dlp lists it: only the address, which still has to be looked up."""
+    return {"_type": "url", "ie_key": ie_key, "url": url}
+
+
+def resolve_from(query: str, answers: dict):
+    """Resolve with a fake yt-dlp that has a prepared answer for each address."""
+    asked = []
+
+    def fake_extract(search_query):
+        asked.append(search_query)
+        return answers[search_query]
+
+    result = asyncio.run(TrackResolver(max_seconds=THIRTY_MINUTES, extract=fake_extract).resolve(query))
+    return result, asked
+
+
+def test_search_skips_a_channel_and_looks_up_only_the_first_video():
+    result, asked = resolve_from("ava max", {
+        "ytsearch5:ava max": {"_type": "playlist", "entries": [
+            listed("https://youtube.com/channel/ava", ie_key="YoutubeTab"),
+            listed("https://youtu.be/first"),
+            listed("https://youtu.be/second"),
+        ]},
+        "https://youtu.be/first": entry("First video"),
+    })
+
+    assert asked == ["ytsearch5:ava max", "https://youtu.be/first"]
+    assert isinstance(result, Track) and result.title == "First video"
+
+
+def test_search_that_only_finds_channels_is_not_found():
+    result, asked = resolve("ava max", {"entries": [listed("https://youtube.com/channel/ava", ie_key="YoutubeTab")]})
+
+    assert result == LookupFailure.NOT_FOUND
+    assert len(asked) == 1
+
+
+def test_link_to_a_channel_is_not_found():
+    # yt-dlp lists a channel's pages (videos, live, shorts), each of them a list again
+    videos = {"_type": "playlist", "title": "Videos", "webpage_url": "https://youtube.com/channel/ava/videos"}
+    result, _ = resolve("https://youtube.com/channel/ava", {"_type": "playlist", "entries": [videos]})
+
+    assert result == LookupFailure.NOT_FOUND
 
 
 def test_url_is_looked_up_directly():

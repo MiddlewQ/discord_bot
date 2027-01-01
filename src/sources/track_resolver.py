@@ -16,6 +16,8 @@ from src.sources.audio_stream import YTDLP_AUDIO_FORMAT
 
 logger = logging.getLogger(__name__)
 
+# YouTube sometimes puts a channel first, so the bot needs a few results to find a video among them
+SEARCH_RESULTS = 5
 
 # Parts of yt-dlp's error texts, in lower case, that mean YouTube doesn't let the bot play this one video
 BLOCKED_VIDEO_TEXTS = (
@@ -46,9 +48,22 @@ def is_link(query: str) -> bool:
     return query.startswith("http")
 
 
+def is_list(entry: dict) -> bool:
+    """Whether yt-dlp found a channel or playlist here instead of a video."""
+    return entry.get("_type") == "playlist" or entry.get("ie_key") == "YoutubeTab"
+
+
 def youtube_extract() -> Callable[[str], Any]:
     """yt-dlp's metadata lookup, without downloading; the default for TrackResolver."""
-    options: Any = {"format": YTDLP_AUDIO_FORMAT, "noplaylist": True, "quiet": True}
+    options: Any = {
+        "format": YTDLP_AUDIO_FORMAT,
+        "noplaylist": True,
+        "quiet": True,
+        # Only list what a search, channel or playlist contains. yt-dlp would otherwise look up every
+        # video in it, which takes many minutes for a channel.
+        "extract_flat": "in_playlist",
+        "playlistend": SEARCH_RESULTS,
+    }
 
     # A new YoutubeDL for each lookup, because searches can run at the same time and one object
     # can't handle that: it sees a second identical search as a repeat and returns None for it
@@ -64,13 +79,13 @@ class TrackResolver:
         self._extract = extract or youtube_extract()
 
     async def resolve(self, query: str) -> Track | LookupFailure:
-        search_query = query if is_link(query) else f"ytsearch1:{query}"
+        search_query = query if is_link(query) else f"ytsearch{SEARCH_RESULTS}:{query}"
         loop = asyncio.get_running_loop()
 
         logger.debug("yt-dlp lookup: '%s'", search_query)
         started = time.monotonic()
         try:
-            info = await loop.run_in_executor(None, self._extract, search_query)
+            info = await loop.run_in_executor(None, self._look_up, search_query)
         except (DownloadError, ExtractorError) as error:
             return self._classify_error(query, error)
         except Exception:
@@ -93,6 +108,24 @@ class TrackResolver:
             return LookupFailure.TOO_LONG
 
         return track
+
+    def _look_up(self, search_query: str) -> Any:
+        """What yt-dlp knows about the video, or about the first video if it finds a list; None if there is none."""
+        found = self._extract(search_query)
+
+        # A search, channel or playlist gives a list of entries; a link to a video gives the video itself
+        if not isinstance(found, dict) or not isinstance(found.get("entries"), list):
+            return found
+
+        for entry in found["entries"]:
+            if not isinstance(entry, dict) or is_list(entry):
+                continue
+            # Most lists only hold the address of each video, so the chosen one still has to be looked up
+            if entry.get("_type") in ("url", "url_transparent"):
+                return self._look_up(entry["url"])
+            return entry
+
+        return None
 
     def _classify_error(self, query: str, error: Exception) -> LookupFailure:
         error_text = str(error).lower()
@@ -131,23 +164,13 @@ class TrackResolver:
         logger.warning("Search failed for '%s': %s", query, error)
         return LookupFailure.YTDLP_ERROR
 
-    def _parse(self, query: str, info: Any) -> Track | LookupFailure:
-        if not isinstance(info, dict):
-            logger.warning("Search failed for '%s': invalid result type %s", query, type(info).__name__)
+    def _parse(self, query: str, entry: Any) -> Track | LookupFailure:
+        if entry is None:
+            logger.info("Rejected '%s': no video found", query)
             return LookupFailure.NOT_FOUND
 
-        # A search returns a list of entries; a URL returns the video itself
-        entries = info.get("entries")
-        if isinstance(entries, list):
-            if not entries:
-                logger.info("Rejected '%s': no video found", query)
-                return LookupFailure.NOT_FOUND
-            entry = entries[0]
-        else:
-            entry = info
-
         if not isinstance(entry, dict):
-            logger.warning("Search failed for '%s': invalid entry type %s", query, type(entry).__name__)
+            logger.warning("Search failed for '%s': invalid result type %s", query, type(entry).__name__)
             return LookupFailure.NOT_FOUND
 
         webpage_url = entry.get("webpage_url") or entry.get("original_url")
