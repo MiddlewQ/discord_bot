@@ -1,5 +1,6 @@
 import asyncio
 import json
+import threading
 
 import pytest
 from yt_dlp.utils import DownloadError
@@ -174,3 +175,18 @@ def test_unexpected_errors_are_ytdlp_errors():
     result, _ = resolve("x", error=ValueError("bug"))
 
     assert result == LookupFailure.YTDLP_ERROR
+
+
+def test_a_search_that_takes_too_long_is_given_up():
+    answer_now = threading.Event()
+
+    def slow_extract(search_query):
+        answer_now.wait(timeout=5)
+        return entry("Too late")
+
+    async def search():
+        result = await TrackResolver(THIRTY_MINUTES, extract=slow_extract, timeout=0.01).resolve("x")
+        answer_now.set()  # asyncio.run() waits for the thread, so let it finish
+        return result
+
+    assert asyncio.run(search()) == LookupFailure.YTDLP_ERROR

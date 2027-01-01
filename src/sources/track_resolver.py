@@ -18,6 +18,8 @@ logger = logging.getLogger(__name__)
 
 # YouTube sometimes puts a channel first, so the bot needs a few results to find a video among them
 SEARCH_RESULTS = 5
+# A search normally takes 2 to 6 seconds
+SEARCH_TIMEOUT_SECONDS = 30
 
 # Parts of yt-dlp's error texts, in lower case, that mean YouTube doesn't let the bot play this one video
 BLOCKED_VIDEO_TEXTS = (
@@ -73,10 +75,13 @@ def youtube_extract() -> Callable[[str], Any]:
 class TrackResolver:
     """Turns what a user typed into a playable Track, or the reason it can't be queued."""
 
-    def __init__(self, max_seconds: int, extract: Callable[[str], Any] | None = None):
+    def __init__(
+        self, max_seconds: int, extract: Callable[[str], Any] | None = None, timeout: float = SEARCH_TIMEOUT_SECONDS,
+    ):
         # extract does the actual lookup: yt-dlp in the bot, a fake returning prepared answers in tests
         self.max_seconds = max_seconds
         self._extract = extract or youtube_extract()
+        self._timeout = timeout
 
     async def resolve(self, query: str) -> Track | LookupFailure:
         search_query = query if is_link(query) else f"ytsearch{SEARCH_RESULTS}:{query}"
@@ -85,7 +90,11 @@ class TrackResolver:
         logger.debug("yt-dlp lookup: '%s'", search_query)
         started = time.monotonic()
         try:
-            info = await loop.run_in_executor(None, self._look_up, search_query)
+            # A thread can't be stopped, so after the timeout yt-dlp goes on and its answer is ignored
+            info = await asyncio.wait_for(loop.run_in_executor(None, self._look_up, search_query), self._timeout)
+        except TimeoutError:
+            logger.warning("Search failed for '%s': no answer within %s seconds", query, self._timeout)
+            return LookupFailure.YTDLP_ERROR
         except (DownloadError, ExtractorError) as error:
             return self._classify_error(query, error)
         except Exception:
